@@ -107,45 +107,65 @@ button:focus-visible,.btn:focus-visible{outline:2px solid var(--green);outline-o
 button:disabled,.btn:disabled{transform:none;filter:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-/* Control-first home interface */
-.main{display:flex;flex-direction:column}
-.top{order:1;margin-bottom:20px}
-.statusbar{order:2;margin-bottom:16px;background:linear-gradient(110deg,#132b3b,#111d30);border-color:#2d4b5c}
-.section-grid{display:contents}
-#devices-panel{order:3;margin:0 0 16px;padding:clamp(18px,3vw,28px);border-color:#31516b;background:linear-gradient(145deg,#172b40,#101b2d)}
-#devices-panel .section-title{font-size:19px;margin-bottom:20px}
-#devices-panel .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-#devices-panel .control{min-height:112px;padding:18px;border-radius:16px;background:linear-gradient(145deg,#1b3047,#142338);border-color:#30465e;gap:15px}
-#devices-panel .control .ico{width:52px;height:52px;border-radius:15px;font-size:24px;background:#234454;box-shadow:inset 0 0 20px #39d6a012}
-#devices-panel .control-info b{font-size:16px}
-#devices-panel .control-info small{display:block;margin-top:4px;font-size:12px}
-#devices-panel .switch{width:58px;height:32px;background:#40516a}
-#devices-panel .switch:after{width:24px;height:24px;top:4px;left:4px}
-#devices-panel .switch.on:after{transform:translateX(26px)}
-#devices-panel .switch.on{background:#169e78}
-#devices-panel .notice{margin-bottom:0}
-#sensors-panel{order:4;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}
-#sensors-panel:before{content:"TÌNH TRẠNG CẢM BIẾN";grid-column:1/-1;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1.4px;margin:0 0 1px}
-.section-grid>.card.section:not(#devices-panel){order:5;margin:0 0 16px}
-.bottom-grid{order:6;margin-top:0}
-#settings-panel{order:7}
+/* Single-purpose pages: điều hướng đổi trang, không cuộn dashboard */
+body[data-page="devices"] #sensors-panel,
+body[data-page="devices"] .section-grid>.card.section:not(#devices-panel),
+body[data-page="devices"] .bottom-grid,
+body[data-page="devices"] #settings-panel{display:none!important}
+body[data-page="devices"] #devices-panel{display:block!important;order:3;margin:0;padding:clamp(22px,4vw,34px);border-color:#31516b;background:linear-gradient(145deg,#172b40,#101b2d)}
+body[data-page="devices"] #devices-panel .section-title{font-size:20px;margin-bottom:22px}
+body[data-page="devices"] #devices-panel .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+body[data-page="devices"] #devices-panel .control{min-height:132px;padding:20px;border-radius:17px;background:linear-gradient(145deg,#1b3047,#142338);border-color:#30465e;gap:16px}
+body[data-page="devices"] #devices-panel .control .ico{width:56px;height:56px;border-radius:16px;font-size:26px;background:#234454;box-shadow:inset 0 0 20px #39d6a012}
+body[data-page="devices"] #devices-panel .control-info b{font-size:17px}
+body[data-page="devices"] #devices-panel .control-info small{display:block;margin-top:5px;font-size:12px}
+body[data-page="devices"] #devices-panel .switch{width:62px;height:35px}
+body[data-page="devices"] #devices-panel .switch:after{width:27px;height:27px;top:4px;left:4px}
+body[data-page="devices"] #devices-panel .switch.on:after{transform:translateX(27px)}
+body[data-page="devices"] #devices-panel .notice{margin-bottom:0}
+body[data-page="sensors"] #devices-panel,
+body[data-page="sensors"] .bottom-grid,
+body[data-page="sensors"] #settings-panel{display:none!important}
+body[data-page="sensors"] #sensors-panel{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));order:3;margin:0 0 16px}
+body[data-page="sensors"] #sensors-panel:before{content:"GIÁM SÁT MÔI TRƯỜNG";grid-column:1/-1;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1.4px}
+body[data-page="sensors"] .section-grid{display:block}
+body[data-page="sensors"] .section-grid>.card.section:not(#devices-panel){display:block!important;margin:0}
+body[data-page="activity"] #devices-panel,
+body[data-page="activity"] #sensors-panel,
+body[data-page="activity"] .section-grid>.card.section,
+body[data-page="activity"] #settings-panel,
+body[data-page="activity"] .bottom-grid>.card.section:not(#activity-panel){display:none!important}
+body[data-page="activity"] .bottom-grid{display:block!important;margin:0}
+body[data-page="activity"] #activity-panel{display:block!important}
+body[data-page="activity"] #history{gap:0}
+body[data-page="activity"] .log-row{padding:15px 4px;border-bottom:1px solid var(--line);font-size:13px}
+body[data-page="settings"] #devices-panel,
+body[data-page="settings"] #sensors-panel,
+body[data-page="settings"] .section-grid,
+body[data-page="settings"] .bottom-grid{display:none!important}
+body[data-page="settings"] #settings-panel{display:block!important;margin:0!important}
+body[data-page="settings"] .settings{gap:12px}
+body[data-page="settings"] .settings .btn{padding:12px 16px}
+.nav button{transition:background .2s,color .2s,transform .2s}
+.nav button.active{background:#1b3048;color:#fff;box-shadow:inset 3px 0 var(--green)}
 @media(max-width:760px){
- #devices-panel .controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- #devices-panel .control{min-height:124px;padding:13px;gap:9px;flex-wrap:wrap}
- #devices-panel .control .ico{width:42px;height:42px;font-size:20px}
- #devices-panel .control-info{flex-basis:calc(100% - 58px)}
- #devices-panel .switch{margin-left:auto}
- #sensors-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
- #sensors-panel:before{margin-bottom:3px}
+ body[data-page="devices"] #devices-panel{padding:17px}
+ body[data-page="devices"] #devices-panel .controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ body[data-page="devices"] #devices-panel .control{min-height:135px;padding:13px;gap:10px;flex-wrap:wrap}
+ body[data-page="devices"] #devices-panel .control .ico{width:44px;height:44px;font-size:21px}
+ body[data-page="devices"] #devices-panel .control-info{flex-basis:calc(100% - 60px)}
+ body[data-page="devices"] #devices-panel .switch{margin-left:auto;width:54px;height:30px}
+ body[data-page="devices"] #devices-panel .switch:after{width:22px;height:22px}
+ body[data-page="devices"] #devices-panel .switch.on:after{transform:translateX(24px)}
+ body[data-page="sensors"] #sensors-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:380px){
- #devices-panel .control{padding:10px}
- #devices-panel .control-info b{font-size:14px}
- #devices-panel .switch{width:52px}
+ body[data-page="devices"] #devices-panel .control{padding:10px}
+ body[data-page="devices"] #devices-panel .control-info b{font-size:14px}
 }
 </style>
 </head>
-<body>
+<body data-page="devices">
 <div class="layout">
 <aside class="side">
   <div class="brand"><div class="logo">⌂</div><span>NHÀ THÔNG MINH</span></div>
@@ -153,7 +173,7 @@ button:disabled,.btn:disabled{transform:none;filter:none}
   <div class="side-bottom"><span class="dot" id="side-dot"></span><span id="side-status">Đang chờ dữ liệu ESP32</span><br><small>Cloudflare API · D1 Database</small></div>
 </aside>
 <main class="main">
-<header class="top"><div><p class="eyebrow">SMART HOME · CONTROL CENTER</p><h1>Điều khiển ngôi nhà</h1><p class="sub">Mọi thiết bị trong nhà, ngay trong tầm tay.</p></div><div class="top-right"><strong id="clock">--:--:--</strong><span id="date"></span></div></header>
+<header class="top"><div><p class="eyebrow">SMART HOME · CONTROL</p><h1 id="page-title">Điều khiển thiết bị</h1><p class="sub" id="page-subtitle">Chạm công tắc để điều khiển thiết bị trong nhà.</p></div><div class="top-right"><strong id="clock">--:--:--</strong><span id="date"></span></div></header>
 <div class="statusbar"><div><b id="connection-title">Đang kết nối máy chủ…</b><br><small id="updated">Chưa nhận được dữ liệu cảm biến</small></div><div class="pill"><span class="dot" id="connection-dot"></span><span id="connection-label">Đang kiểm tra</span></div></div>
 <section class="grid" id="sensors-panel" aria-label="Cảm biến">
   <article class="card sensor"><div class="sensor-head">Khí gas <span class="ico">◉</span></div><div class="value" id="gas">--</div><div class="hint" id="gas-hint">Chưa có dữ liệu</div></article>
@@ -373,7 +393,20 @@ async function sendCommand(button){if(!controlToken){toast("Hãy thiết lập m
 document.querySelectorAll(".switch").forEach(b=>b.addEventListener("click",()=>sendCommand(b)));
 $("set-token").addEventListener("click",()=>{const value=prompt("Nhập CONTROL_TOKEN đã cấu hình trong Cloudflare:");if(value!==null){controlToken=value.trim();sessionStorage.setItem("controlToken",controlToken);document.querySelectorAll(".switch").forEach(b=>b.disabled=!controlToken);toast(controlToken?"Đã lưu mã trong phiên này.":"Đã xóa mã điều khiển.")}});
 $("refresh").addEventListener("click",refresh);
-document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const target={overview:"#devices-panel",devices:"#devices-panel",sensors:"#sensors-panel",activity:"#activity-panel",settings:"#settings-panel"}[b.dataset.page];document.querySelector(target)?.scrollIntoView({behavior:"smooth",block:"start"})}));
+const pageInfo={
+ devices:["Điều khiển thiết bị","Chạm công tắc để điều khiển thiết bị trong nhà."],
+ sensors:["Cảm biến","Theo dõi dữ liệu môi trường được gửi từ ESP32."],
+ activity:["Lịch sử hoạt động","Các bản ghi cảm biến gần đây của ngôi nhà."],
+ settings:["Cài đặt kết nối","Quản lý mã điều khiển và trạng thái kết nối."]
+};
+function showPage(page){
+ if(!pageInfo[page])return;
+ document.body.dataset.page=page;
+ document.querySelectorAll(".nav button").forEach(x=>{const active=x.dataset.page===page;x.classList.toggle("active",active);x.setAttribute("aria-current",active?"page":"false")});
+ $("page-title").textContent=pageInfo[page][0];$("page-subtitle").textContent=pageInfo[page][1];
+}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+showPage("devices");
 refresh();setInterval(refresh,5000);
 </script>
 </body></html>
