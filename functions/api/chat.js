@@ -1,14 +1,10 @@
 const MODEL = "@hf/nousresearch/hermes-2-pro-mistral-7b";
-const ALLOWED_DEVICES = ["fan", "light"]; // Low-risk demo devices only. Door/pump are deliberately excluded.
+const ALLOWED_DEVICES = ["fan", "light"];
+const MAX_AGENT_ROUNDS = 4;
+const MAX_TOOL_CALLS = 6;
 
 function json(data, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      "Content-Type": "application/json; charset=utf-8"
-    }
-  });
+  return Response.json(data, { status, headers: { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" } });
 }
 
 function authorized(request, env) {
@@ -16,57 +12,76 @@ function authorized(request, env) {
   return Boolean(env.CONTROL_TOKEN && token && token === env.CONTROL_TOKEN);
 }
 
-async function getLatestTelemetry(env) {
-  return await env.DB.prepare(
-    "SELECT created_at, gas, light, motion, humidity, identity, temperature FROM telemetry ORDER BY id DESC LIMIT 1"
-  ).first();
+async function getHomeStatus(env) {
+  const latest = await env.DB.prepare("SELECT created_at, gas, light, motion, humidity, identity, temperature FROM telemetry ORDER BY id DESC LIMIT 1").first();
+  const recentCommands = await env.DB.prepare("SELECT id, device, state, created_at, status FROM commands ORDER BY id DESC LIMIT 8").all();
+  let telemetryAgeSeconds = null;
+  if (latest?.created_at) {
+    const parsed = Date.parse(latest.created_at);
+    if (Number.isFinite(parsed)) telemetryAgeSeconds = Math.max(0, Math.round((Date.now() - parsed) / 1000));
+  }
+  return {
+    telemetry: latest || null,
+    telemetryAgeSeconds,
+    recentCommands: recentCommands.results || [],
+    deviceFeedback: "Chưa có telemetry phản hồi trạng thái thực tế của relay/thiết bị. Bản ghi lệnh chỉ cho biết lệnh đã được xếp/gửi, không chứng minh thiết bị đã bật hoặc tắt.",
+    homeStatus: !latest ? "unknown_no_telemetry" : telemetryAgeSeconds !== null && telemetryAgeSeconds > 120 ? "stale_telemetry" : "telemetry_received"
+  };
+}
+
+async function getSensorHistory(env, limit) {
+  const safeLimit = Math.max(1, Math.min(20, Number.isInteger(limit) ? limit : 10));
+  const result = await env.DB.prepare("SELECT created_at, gas, light, motion, humidity, identity, temperature FROM telemetry ORDER BY id DESC LIMIT ?").bind(safeLimit).all();
+  return { readings: result.results || [], count: (result.results || []).length };
+}
+
+async function getCommandStatus(env) {
+  const result = await env.DB.prepare("SELECT id, device, state, created_at, status FROM commands ORDER BY id DESC LIMIT 15").all();
+  return { commands: result.results || [], note: "status=pending là đang chờ ESP32 lấy lệnh; status=sent chỉ xác nhận ESP32 đã lấy lệnh, không xác nhận phần cứng đã thực thi." };
 }
 
 async function enqueueDeviceCommand(env, device, state) {
-  if (!ALLOWED_DEVICES.includes(device) || typeof state !== "boolean") {
-    throw new Error("DEVICE_NOT_ALLOWED");
-  }
+  if (!ALLOWED_DEVICES.includes(device) || typeof state !== "boolean") throw new Error("DEVICE_NOT_ALLOWED");
   const now = new Date().toISOString();
-  const result = await env.DB.prepare(
-    "INSERT INTO commands (device, state, created_at, status) VALUES (?, ?, ?, 'pending')"
-  ).bind(device, state ? 1 : 0, now).run();
+  const result = await env.DB.prepare("INSERT INTO commands (device, state, created_at, status) VALUES (?, ?, ?, 'pending')").bind(device, state ? 1 : 0, now).run();
   return { command_id: result.meta.last_row_id, device, state, created_at: now };
 }
 
 const tools = [
-  {
-    name: "get_sensor_data",
-    description: "Read the latest smart-home sensor values from the database. Use this when the user asks about the home environment or sensor status.",
-    parameters: { type: "object", properties: {}, required: [] }
-  },
-  {
-    name: "set_device",
-    description: "Request switching a supported low-risk demo device. Only fan and light are supported. This tool never controls doors, locks, gas valves, heaters, or pumps. A human confirmation is required before the command is queued.",
-    parameters: {
-      type: "object",
-      properties: {
-        device: { type: "string", enum: ["fan", "light"], description: "Supported device identifier" },
-        state: { type: "boolean", description: "true means on, false means off" }
-      },
-      required: ["device", "state"]
-    }
-  }
+  { name: "get_home_status", description: "Đọc tình trạng tổng quan ngôi nhà: dữ liệu cảm biến mới nhất, độ mới dữ liệu và các lệnh gần đây. Dùng khi người dùng hỏi nhà đang thế nào, kiểm tra toàn bộ nhà hoặc cần ngữ cảnh trước khi tư vấn.", parameters: { type: "object", properties: {}, required: [] } },
+  { name: "get_sensor_history", description: "Đọc lịch sử cảm biến gần đây để phân tích xu hướng nhiệt độ, độ ẩm, ánh sáng, gas và chuyển động. limit tối đa 20.", parameters: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 20 } }, required: [] } },
+  { name: "get_command_status", description: "Đọc hàng đợi và lịch sử lệnh điều khiển để biết lệnh đang chờ hay ESP32 đã lấy lệnh.", parameters: { type: "object", properties: {}, required: [] } },
+  { name: "set_device", description: "Đề xuất bật hoặc tắt thiết bị demo có rủi ro thấp. Chỉ hỗ trợ fan và light. Công cụ này KHÔNG thực thi ngay; nó tạo yêu cầu chờ người dùng xác nhận.", parameters: { type: "object", properties: { device: { type: "string", enum: ["fan", "light"] }, state: { type: "boolean" } }, required: ["device", "state"] } }
 ];
 
-const SYSTEM_PROMPT = `Bạn là trợ lý AI cho hệ thống Nhà Thông Minh. Trả lời bằng tiếng Việt, ngắn gọn, thân thiện.
-Bạn có thể dùng get_sensor_data để đọc dữ liệu cảm biến và set_device để đề xuất bật/tắt quạt hoặc đèn.
-Không được nói đã thực hiện lệnh khi backend chưa xác nhận. Khi có yêu cầu điều khiển, hãy gọi set_device; giao diện sẽ yêu cầu người dùng xác nhận trước khi xếp lệnh.
-Không được điều khiển hoặc hướng dẫn điều khiển cửa/khóa, van gas, máy bơm, thiết bị nhiệt hay thiết bị điện công suất lớn. Không được tự suy đoán dữ liệu cảm biến; hãy gọi công cụ đọc dữ liệu.
-Token, API key và thông tin xác thực là bí mật; không yêu cầu người dùng cung cấp chúng trong hội thoại.`;
+const SYSTEM_PROMPT = [
+  "Bạn là Smart Home Agent, trợ lý quản gia AI cho hệ thống Nhà Thông Minh. Trả lời tiếng Việt tự nhiên, chủ động, dễ hiểu.",
+  "Bạn có thể tự chọn và gọi nhiều công cụ đọc dữ liệu trong cùng một lượt. Khi người dùng hỏi tình trạng nhà, hãy gọi get_home_status; khi cần đánh giá xu hướng hãy gọi get_sensor_history; khi hỏi lệnh thiết bị hãy gọi get_command_status. Không hỏi người dùng cung cấp dữ liệu đã có trong hệ thống.",
+  "Hãy phân tích dữ liệu thực tế, chú ý thời điểm cập nhật và cảnh báo dữ liệu cũ/thiếu. Phân biệt dữ liệu cảm biến, lệnh đã xếp hàng, lệnh ESP32 đã lấy và trạng thái phần cứng thực tế. Không được tuyên bố thiết bị đang bật/tắt nếu chưa có cảm biến phản hồi trạng thái thiết bị.",
+  "Có thể gọi set_device để đề xuất bật/tắt quạt hoặc đèn. Backend sẽ yêu cầu người dùng xác nhận; tuyệt đối không tự thực thi hành động ghi. Nếu người dùng chưa yêu cầu điều khiển rõ ràng, chỉ tư vấn.",
+  "Không được điều khiển cửa/khóa, van gas, máy bơm, thiết bị nhiệt, thiết bị điện công suất lớn hoặc GPIO tùy ý. Không được đưa ra hướng dẫn vô hiệu hóa bảo vệ an toàn. Khi phát hiện dấu hiệu gas bất thường, khuyên mọi người tránh nguồn lửa/công tắc điện và liên hệ người lớn/dịch vụ khẩn cấp phù hợp; không tự vận hành van.",
+  "Không bịa dữ liệu. Nếu không có dữ liệu hoặc dữ liệu quá cũ, nói rõ giới hạn. Token, API key và thông tin xác thực là bí mật; không yêu cầu người dùng gửi chúng trong hội thoại."
+].join("\n");
+
+function parseArguments(call) {
+  let args = call?.arguments ?? call?.function?.arguments ?? {};
+  if (typeof args === "string") { try { args = JSON.parse(args); } catch { return null; } }
+  return args && typeof args === "object" && !Array.isArray(args) ? args : null;
+}
+
+function toolName(call) { return call?.name || call?.function?.name || ""; }
+function toolCallId(call, index) { return call?.id || ("agent-tool-" + index); }
+function assistantToolMessage(calls, content) { return { role: "assistant", content: content || "", tool_calls: calls }; }
+
+async function runReadTool(env, name, args) {
+  if (name === "get_home_status") return await getHomeStatus(env);
+  if (name === "get_sensor_history") return await getSensorHistory(env, args.limit);
+  if (name === "get_command_status") return await getCommandStatus(env);
+  throw new Error("TOOL_NOT_ALLOWED");
+}
 
 export async function onRequest({ request, env }) {
-  if (request.method === "OPTIONS") {
-    return new Response(null, { headers: {
-      "Access-Control-Allow-Origin": "same-origin",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Control-Token"
-    }});
-  }
+  if (request.method === "OPTIONS") return new Response(null, { headers: { "Access-Control-Allow-Origin": "same-origin", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Control-Token" } });
   if (request.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   if (!env.DB) return json({ error: "D1_NOT_CONFIGURED" }, 503);
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "WORKERS_AI_NOT_CONFIGURED" }, 503);
@@ -75,18 +90,11 @@ export async function onRequest({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
 
-  // The confirmation path is deterministic and does not ask the model to re-interpret the action.
   if (body.confirmAction) {
     const { device, state } = body.confirmAction;
-    if (!ALLOWED_DEVICES.includes(device) || typeof state !== "boolean") {
-      return json({ error: "DEVICE_NOT_ALLOWED" }, 400);
-    }
-    try {
-      const queued = await enqueueDeviceCommand(env, device, state);
-      return json({ ok: true, queued });
-    } catch {
-      return json({ error: "COMMAND_QUEUE_FAILED" }, 500);
-    }
+    if (!ALLOWED_DEVICES.includes(device) || typeof state !== "boolean") return json({ error: "DEVICE_NOT_ALLOWED" }, 400);
+    try { return json({ ok: true, queued: await enqueueDeviceCommand(env, device, state) }); }
+    catch { return json({ error: "COMMAND_QUEUE_FAILED" }, 500); }
   }
 
   const incoming = Array.isArray(body.messages) ? body.messages : [];
@@ -94,69 +102,43 @@ export async function onRequest({ request, env }) {
     if (!m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string") return null;
     return { role: m.role, content: m.content.slice(0, 600) };
   }).filter(Boolean);
-  if (!messages.length || messages[messages.length - 1].role !== "user") {
-    return json({ error: "INVALID_MESSAGES" }, 400);
-  }
-  if (messages.reduce((n, m) => n + m.content.length, 0) > 5000) {
-    return json({ error: "MESSAGE_LIMIT_EXCEEDED" }, 413);
-  }
+  if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "INVALID_MESSAGES" }, 400);
+  if (messages.reduce((n, m) => n + m.content.length, 0) > 5000) return json({ error: "MESSAGE_LIMIT_EXCEEDED" }, 413);
 
-  const promptMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
-  let result;
-  try {
-    result = await env.AI.run(MODEL, {
-      messages: promptMessages,
-      tools,
-      tool_choice: "auto",
-      max_tokens: 350
-    });
-  } catch (error) {
-    return json({ error: "AI_INFERENCE_FAILED", detail: String(error?.message || error).slice(0, 180) }, 502);
-  }
+  const agentMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
+  let totalCalls = 0;
+  for (let round = 0; round < MAX_AGENT_ROUNDS; round++) {
+    let result;
+    try { result = await env.AI.run(MODEL, { messages: agentMessages, tools, tool_choice: "auto", max_tokens: 500 }); }
+    catch (error) { return json({ error: "AI_INFERENCE_FAILED", detail: String(error?.message || error).slice(0, 180) }, 502); }
 
-  const calls = Array.isArray(result?.tool_calls) ? result.tool_calls : [];
-  if (!calls.length) {
-    const reply = result?.response || result?.result || result?.output_text || "Mình chưa tạo được câu trả lời. Bro thử diễn đạt lại nhé.";
-    return json({ reply: String(reply).slice(0, 2000) });
-  }
-  if (calls.length > 1) return json({ reply: "Mình chỉ xử lý một thao tác mỗi lần để dễ kiểm soát. Bro hãy yêu cầu từng việc nhé." });
+    const calls = Array.isArray(result?.tool_calls) ? result.tool_calls : (Array.isArray(result?.choices?.[0]?.message?.tool_calls) ? result.choices[0].message.tool_calls : []);
+    const answer = result?.response || result?.result || result?.output_text || result?.choices?.[0]?.message?.content || "";
+    if (!calls.length) return json({ reply: String(answer || "Mình chưa tạo được câu trả lời. Bro thử hỏi lại nhé.").slice(0, 2500), agent: true, rounds: round + 1, toolsUsed: totalCalls });
+    totalCalls += calls.length;
+    if (totalCalls > MAX_TOOL_CALLS) return json({ reply: "Mình đã chạm giới hạn số lần truy vấn trong một lượt. Bro chia nhỏ yêu cầu giúp mình nhé.", agent: true, toolsUsed: totalCalls });
 
-  const call = calls[0];
-  let args = call.arguments || {};
-  if (typeof args === "string") {
-    try { args = JSON.parse(args); } catch { return json({ reply: "Mình không đọc được tham số của thao tác đó." }); }
-  }
+    const actionCalls = calls.filter(call => toolName(call) === "set_device");
+    if (actionCalls.length) {
+      if (actionCalls.length !== 1) return json({ reply: "Mình phát hiện nhiều thao tác điều khiển cùng lúc nên đã dừng để tránh nhầm lẫn. Bro yêu cầu từng thao tác nhé.", agent: true });
+      const args = parseArguments(actionCalls[0]);
+      if (!args || !ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") return json({ reply: "Thiết bị hoặc trạng thái này không nằm trong danh sách được phép điều khiển.", agent: true });
+      const label = args.device === "fan" ? "quạt" : "đèn";
+      return json({ reply: "Mình đề xuất " + (args.state ? "BẬT " : "TẮT ") + label + ". Bro xác nhận trước khi mình gửi lệnh nhé.", pendingAction: { device: args.device, state: args.state, label }, agent: true, toolsUsed: totalCalls });
+    }
 
-  if (call.name === "get_sensor_data") {
-    let latest;
-    try { latest = await getLatestTelemetry(env); } catch { return json({ error: "SENSOR_READ_FAILED" }, 500); }
-    const toolResult = latest || { message: "Chưa có dữ liệu cảm biến trong D1." };
-    try {
-      const final = await env.AI.run(MODEL, {
-        messages: [
-          ...promptMessages,
-          { role: "assistant", content: "", tool_calls: calls },
-          { role: "tool", tool_call_id: call.id || "sensor-read", name: call.name, content: JSON.stringify(toolResult) }
-        ],
-        tools,
-        max_tokens: 350
-      });
-      return json({ reply: String(final?.response || "Đã đọc dữ liệu cảm biến.").slice(0, 2000), sensorData: latest || null });
-    } catch {
-      return json({ reply: latest ? "Mình đã đọc được dữ liệu cảm biến." : "Hiện chưa có dữ liệu cảm biến.", sensorData: latest || null });
+    agentMessages.push(assistantToolMessage(calls, answer));
+    for (let i = 0; i < calls.length; i++) {
+      const call = calls[i];
+      const name = toolName(call);
+      const args = parseArguments(call);
+      let output;
+      try {
+        if (!args) throw new Error("INVALID_ARGUMENTS");
+        output = await runReadTool(env, name, args);
+      } catch (error) { output = { error: String(error?.message || error) }; }
+      agentMessages.push({ role: "tool", tool_call_id: toolCallId(call, i), name, content: JSON.stringify(output) });
     }
   }
-
-  if (call.name === "set_device") {
-    if (!ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") {
-      return json({ reply: "Thiết bị hoặc trạng thái này không nằm trong danh sách được phép điều khiển." });
-    }
-    const label = args.device === "fan" ? "quạt" : "đèn";
-    return json({
-      reply: `Bạn xác nhận ${args.state ? "BẬT" : "TẮT"} ${label} chứ?`,
-      pendingAction: { device: args.device, state: args.state, label }
-    });
-  }
-
-  return json({ reply: "Công cụ này không được hệ thống cho phép." });
+  return json({ reply: "Mình đã thu thập dữ liệu nhưng cần thêm một lượt phân tích. Bro thử hỏi cụ thể hơn nhé.", agent: true, rounds: MAX_AGENT_ROUNDS, toolsUsed: totalCalls });
 }
