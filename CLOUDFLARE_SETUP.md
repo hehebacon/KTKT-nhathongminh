@@ -59,3 +59,26 @@ API trả về danh sách lệnh gồm `id`, `device`, `state` (1 bật/mở, 0 
 - Không đưa `DEVICE_TOKEN` vào mã JavaScript của website.
 - Dashboard điều khiển chỉ nên sử dụng trong môi trường được bảo vệ; bật Cloudflare Access cho website nếu triển khai ngoài mạng thử nghiệm.
 - Không dùng lệnh website làm cơ chế an toàn duy nhất cho van gas hoặc khóa cửa. Thiết bị phải có fail-safe cục bộ.
+
+
+## 5. AI Chat with Cloudflare Workers AI
+
+The website includes an AI chat panel backed by `POST /api/chat`. It uses Cloudflare Workers AI function calling. The model can request only two tools:
+- `get_sensor_data()`: read the latest telemetry row from D1.
+- `set_device(device, state)`: propose switching the fan or light. The browser asks the user to confirm, then the server validates the action and queues it.
+
+AI chat uses the existing `CONTROL_TOKEN` authentication. The token stays in the browser session and is sent to the same-origin Pages Function; it is never sent to the model. Do not paste secrets into chat.
+
+### Enable the Workers AI binding
+
+1. Open Cloudflare Dashboard → **Workers & Pages** → your Pages project.
+2. Open **Settings** → **Bindings** for the Production environment.
+3. Select **Add** → **Workers AI**.
+4. Set the variable name to exactly `AI`.
+5. Save and redeploy the Pages project.
+
+The endpoint returns `WORKERS_AI_NOT_CONFIGURED` until this binding is active. Workers AI inference may incur usage charges; check your account's current limits and pricing.
+
+### AI safety boundary
+
+The AI tool allowlist deliberately includes only fan and light for this demo. It cannot operate doors/locks, gas valves, pumps, heaters, or arbitrary GPIO. The model only proposes an action; the backend independently validates the device and state, and a human must confirm before a command is inserted into D1. This is a prototype, not a safety-rated home-control system.
