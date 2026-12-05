@@ -82,6 +82,30 @@ button,.btn,.switch{touch-action:manipulation}
   .nav button{font-size:10px}
   .control-info b{font-size:12px}
 }
+
+/* Button interaction animations */
+button,.btn{transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .22s ease,transform .18s ease,filter .2s ease}
+button:not(:disabled):hover,.btn:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-2px)}
+button:not(:disabled):active,.btn:not(:disabled):active{transform:translateY(1px) scale(.96);filter:brightness(.96)}
+button:focus-visible,.btn:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.nav button{position:relative;overflow:hidden}
+.nav button::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff12 50%,transparent 75%);transform:translateX(-120%);transition:transform .45s ease;pointer-events:none}
+.nav button:hover::after{transform:translateX(120%)}
+.nav button.active{animation:nav-select .28s ease}
+@keyframes nav-select{0%{transform:scale(.97)}65%{transform:scale(1.025)}100%{transform:scale(1)}}
+.switch{transition:background-color .22s ease,box-shadow .22s ease,transform .18s ease}
+.switch::after{transition:transform .24s cubic-bezier(.2,.8,.2,1),background-color .2s ease}
+.switch.on{box-shadow:0 0 0 4px #169e7820,0 0 14px #169e7840}
+.switch:not(:disabled):active{transform:scale(.91)}
+.card{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.card:hover{border-color:#3b536d;box-shadow:0 15px 34px #0003}
+.btn,.ai-chat-form button,.ai-confirm button,.ai-close,.ai-launcher,.ai-voice-btn,.ai-mic-button{transition:transform .18s ease,filter .2s ease,box-shadow .22s ease,border-color .2s ease,background-color .2s ease}
+.ai-launcher:hover{box-shadow:0 11px 32px #0008,0 0 0 5px #39d6a022}
+.ai-mic-button:not(:disabled):hover{transform:translateY(-2px) scale(1.06);box-shadow:0 7px 22px #10b98155}
+.ai-mic-button:not(:disabled):active{transform:scale(.92)}
+.ai-voice-btn:not(:disabled):hover,.ai-chat-form button:hover,.ai-confirm button:hover{filter:brightness(1.18);transform:translateY(-1px)}
+button:disabled,.btn:disabled{transform:none;filter:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
