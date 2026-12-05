@@ -4,6 +4,44 @@ const AUTO_DEVICES = ["fan", "light"]; // Explicitly low-risk devices that may b
 const MAX_AGENT_ROUNDS = 4;
 const MAX_TOOL_CALLS = 6;
 const AUTO_CONTROL_ENABLED = true; // User-configurable policy; only allowlisted devices can use it
+const HOME_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
+function localNow() {
+  return new Intl.DateTimeFormat("vi-VN", { timeZone: HOME_TIME_ZONE, dateStyle: "full", timeStyle: "long" }).format(new Date());
+}
+
+async function createSchedule(env, args) {
+  if (!ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") throw new Error("DEVICE_NOT_ALLOWED");
+  if (typeof args.run_at !== "string" || !/(Z|[+-]\\d{2}:\\d{2})$/i.test(args.run_at)) throw new Error("TIMEZONE_OFFSET_REQUIRED");
+  const timestamp = Date.parse(args.run_at);
+  const now = Date.now();
+  if (!Number.isFinite(timestamp) || timestamp < now + 30000) throw new Error("SCHEDULE_MUST_BE_AT_LEAST_30_SECONDS_IN_FUTURE");
+  if (timestamp > now + 30 * 24 * 60 * 60 * 1000) throw new Error("SCHEDULE_TOO_FAR");
+  const repeat = args.repeat === "daily" ? "daily" : args.repeat === "none" || args.repeat == null ? "none" : null;
+  if (!repeat) throw new Error("INVALID_REPEAT");
+  const runAt = new Date(timestamp).toISOString();
+  const createdAt = new Date(now).toISOString();
+  const result = await env.DB.prepare(
+    "INSERT INTO schedules (device, state, run_at, repeat, status, created_at) VALUES (?, ?, ?, ?, 'active', ?)"
+  ).bind(args.device, args.state ? 1 : 0, runAt, repeat, createdAt).run();
+  return { id: result.meta.last_row_id, device: args.device, state: args.state, run_at: runAt, repeat, status: "active", time_zone: HOME_TIME_ZONE };
+}
+
+async function listSchedules(env) {
+  const result = await env.DB.prepare(
+    "SELECT id, device, state, run_at, repeat, status, created_at, last_triggered_at, last_command_id FROM schedules WHERE status = 'active' ORDER BY run_at ASC LIMIT 30"
+  ).all();
+  return { schedules: result.results || [], time_zone: HOME_TIME_ZONE };
+}
+
+async function cancelSchedule(env, id) {
+  const scheduleId = Number(id);
+  if (!Number.isSafeInteger(scheduleId) || scheduleId < 1) throw new Error("INVALID_SCHEDULE_ID");
+  const result = await env.DB.prepare(
+    "UPDATE schedules SET status = 'cancelled' WHERE id = ? AND status = 'active'"
+  ).bind(scheduleId).run();
+  return { cancelled: Number(result.meta?.changes || 0) > 0, id: scheduleId };
+}
 
 function json(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" } });
@@ -53,8 +91,11 @@ const tools = [
   { name: "get_home_status", description: "Đọc tình trạng tổng quan ngôi nhà: dữ liệu cảm biến mới nhất, độ mới dữ liệu và các lệnh gần đây. Dùng khi người dùng hỏi nhà đang thế nào, kiểm tra toàn bộ nhà hoặc cần ngữ cảnh trước khi tư vấn.", parameters: { type: "object", properties: {}, required: [] } },
   { name: "get_sensor_history", description: "Đọc lịch sử cảm biến gần đây để phân tích xu hướng nhiệt độ, độ ẩm, ánh sáng, gas và chuyển động. limit tối đa 20.", parameters: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 20 } }, required: [] } },
   { name: "get_command_status", description: "Đọc hàng đợi và lịch sử lệnh điều khiển để biết lệnh đang chờ hay ESP32 đã lấy lệnh.", parameters: { type: "object", properties: {}, required: [] } },
+  { name: "create_schedule", description: "Tạo lịch hẹn bật/tắt quạt hoặc đèn. Chỉ gọi khi người dùng đã nêu rõ thiết bị, trạng thái và thời điểm. run_at phải là ISO 8601 có múi giờ, ví dụ 2026-12-05T18:30:00+07:00. repeat là none hoặc daily.", parameters: { type: "object", properties: { device: { type: "string", enum: ["fan", "light"] }, state: { type: "boolean" }, run_at: { type: "string" }, repeat: { type: "string", enum: ["none", "daily"] } }, required: ["device", "state", "run_at", "repeat"] } },
+  { name: "list_schedules", description: "Xem danh sách lịch hẹn đang hoạt động.", parameters: { type: "object", properties: {}, required: [] } },
+  { name: "cancel_schedule", description: "Hủy một lịch hẹn đang hoạt động theo mã ID.", parameters: { type: "object", properties: { id: { type: "integer", minimum: 1 } }, required: ["id"] } },
   { name: "set_device", description: "Bật hoặc tắt thiết bị demo rủi ro thấp. Chỉ hỗ trợ quạt (fan) và đèn (light); lệnh được đưa vào hàng đợi ESP32, không đồng nghĩa phần cứng đã thực thi.", parameters: { type: "object", properties: { device: { type: "string", enum: ["fan", "light"] }, state: { type: "boolean" } }, required: ["device", "state"] } },
-  { name: "navigate_page", description: "Chuyển trang giao diện theo yêu cầu người dùng. Chỉ hỗ trợ devices, sensors, activity, settings.", parameters: { type: "object", properties: { page: { type: "string", enum: ["devices", "sensors", "activity", "settings"] } }, required: ["page"] } },
+  { name: "navigate_page", description: "Chuyển trang giao diện theo yêu cầu người dùng. Chỉ hỗ trợ devices, sensors, activity, schedules, settings.", parameters: { type: "object", properties: { page: { type: "string", enum: ["devices", "sensors", "activity", "schedules", "settings"] } }, required: ["page"] } },
   { name: "refresh_data", description: "Yêu cầu giao diện tải lại dữ liệu cảm biến mới nhất.", parameters: { type: "object", properties: {}, required: [] } },
   { name: "get_ui_state", description: "Đọc trạng thái giao diện hiện tại do trình duyệt gửi lên, gồm trang đang mở và trạng thái giọng đọc AI.", parameters: { type: "object", properties: {}, required: [] } },
   { name: "set_voice_rate", description: "Điều chỉnh tốc độ đọc giọng nói của AI trong khoảng 0.7 đến 1.3; 1 là tốc độ bình thường.", parameters: { type: "object", properties: { rate: { type: "number", minimum: 0.7, maximum: 1.3 } }, required: ["rate"] } },
@@ -64,7 +105,9 @@ const SYSTEM_PROMPT = [
   "Bạn là Smart Home Agent, trợ lý quản gia AI cho hệ thống Nhà Thông Minh. Trả lời tiếng Việt tự nhiên, chủ động, dễ hiểu.",
   "Bạn có thể tự chọn và gọi nhiều công cụ đọc dữ liệu trong cùng một lượt. Khi người dùng hỏi tình trạng nhà, hãy gọi get_home_status; khi cần đánh giá xu hướng hãy gọi get_sensor_history; khi hỏi lệnh thiết bị hãy gọi get_command_status. Không hỏi người dùng cung cấp dữ liệu đã có trong hệ thống.",
   "Hãy phân tích dữ liệu thực tế, chú ý thời điểm cập nhật và cảnh báo dữ liệu cũ/thiếu. Phân biệt dữ liệu cảm biến, lệnh đã xếp hàng, lệnh ESP32 đã lấy và trạng thái phần cứng thực tế. Không được tuyên bố thiết bị đang bật/tắt nếu chưa có cảm biến phản hồi trạng thái thiết bị.",
-  "Bạn có thể thao tác giao diện qua công cụ: navigate_page để chuyển trang, refresh_data để làm mới cảm biến và get_ui_state để đọc trạng thái giao diện. Giao diện dễ dùng và giọng đọc AI luôn được bật; không đề nghị tắt các tính năng này.",
+  "Thời gian hiện tại tại Việt Nam (múi giờ Asia/Ho_Chi_Minh): " + localNow() + ". Khi hiểu câu nói như '6 giờ sáng mai', hãy quy đổi chính xác sang ISO 8601 kèm +07:00. Nếu ngày hoặc giờ chưa rõ, hãy hỏi lại, không tự đoán. Lịch mặc định là một lần; chỉ lặp mỗi ngày khi người dùng nói rõ hằng ngày/mỗi ngày.",
+  "Bạn có thể tạo lịch cho quạt và đèn bằng create_schedule, xem lịch bằng list_schedules, hủy bằng cancel_schedule. Chỉ tạo lịch khi thiết bị, bật/tắt và thời điểm đều rõ ràng. Không đặt lịch cho cửa, khóa, van gas, máy bơm hay thiết bị khác. Khi tạo lịch, nói rõ đó là lịch đã lưu, không nói thiết bị đã bật/tắt ngay lúc này. Lịch chạy ở máy chủ theo phút; khi đến giờ, hệ thống chỉ xếp lệnh cho ESP32, chưa chứng minh phần cứng đã thực thi.",
+  "Bạn có thể thao tác giao diện qua công cụ: navigate_page để chuyển trang (bao gồm schedules để xem lịch), refresh_data để làm mới cảm biến và get_ui_state để đọc trạng thái giao diện. Giao diện dễ dùng và giọng đọc AI luôn được bật; không đề nghị tắt các tính năng này.",
   "Chế độ hỗ trợ người lớn tuổi là mặc định của giao diện. Hãy luôn nói tiếng Việt đơn giản, lịch sự, kiên nhẫn; hướng dẫn mỗi lần 1-3 bước ngắn, tránh thuật ngữ và giải thích từ khó. Nếu uiState.elderMode=false thì người dùng đã chủ động tắt chế độ này, nhưng vẫn phải giao tiếp rõ ràng và an toàn. Không chẩn đoán bệnh hoặc thay thế bác sĩ. Với tình huống khẩn cấp, khuyên liên hệ người thân hoặc dịch vụ cấp cứu địa phương; không tuyên bố đã gọi giúp.",
   "Có thể gọi set_device để bật/tắt quạt hoặc đèn. Với fan/light trong allowlist và AUTO_CONTROL_ENABLED, có thể tự xếp lệnh khi ý định người dùng rõ ràng; nói chính xác lệnh đã được xếp hàng, không được nói phần cứng đã bật/tắt nếu chưa có phản hồi ESP32. Nếu ý định mơ hồ, hỏi lại một câu thân thiện.",
   "Không được điều khiển cửa/khóa, van gas, máy bơm, thiết bị nhiệt, thiết bị điện công suất lớn hoặc GPIO tùy ý. Không được đưa ra hướng dẫn vô hiệu hóa bảo vệ an toàn. Khi phát hiện dấu hiệu gas bất thường, khuyên mọi người tránh nguồn lửa/công tắc điện và liên hệ người lớn/dịch vụ khẩn cấp phù hợp; không tự vận hành van.",
@@ -116,7 +159,7 @@ export async function onRequest({ request, env }) {
 
   const rawUiState = body.uiState && typeof body.uiState === "object" ? body.uiState : {};
   const uiState = {
-    currentPage: ["devices", "sensors", "activity", "settings"].includes(rawUiState.currentPage) ? rawUiState.currentPage : "unknown",
+    currentPage: ["devices", "sensors", "activity", "schedules", "settings"].includes(rawUiState.currentPage) ? rawUiState.currentPage : "unknown",
     voiceOutputEnabled: typeof rawUiState.voiceOutputEnabled === "boolean" ? rawUiState.voiceOutputEnabled : null,
     elderMode: rawUiState.elderMode !== false
   };
