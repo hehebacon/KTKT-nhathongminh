@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nha Thong Minh</title>
+  <style>
+    :root {
+      --navy: #10263d;
+      --navy-2: #1b3a56;
+      --green: #75d48b;
+      --green-dark: #47ac68;
+      --blue: #63b8df;
+      --orange: #f0aa55;
+      --red: #eb7373;
+      --paper: #f3f7f9;
+      --card: #ffffff;
+      --ink: #24384a;
+      --muted: #80909e;
+      --line: #e7edf1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(99, 184, 223, .08), transparent 22rem),
+        var(--paper);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 30px 22px 24px;
+      color: #fff;
+      background: var(--navy);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 0 8px 38px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: .2px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      color: var(--navy);
+      background: var(--green);
+      font-size: 21px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      width: 100%;
+      padding: 13px 14px;
+      border: 0;
+      border-radius: 10px;
+      color: #afbdc9;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: rgba(117, 212, 139, .14);
+      box-shadow: inset 3px 0 var(--green);
+    }
+
+    .nav-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    .sidebar-status {
+      position: absolute;
+      right: 22px;
+      bottom: 24px;
+      left: 22px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px;
+      border-radius: 10px;
+      color: #bdcbd5;
+      background: rgba(255, 255, 255, .06);
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(117, 212, 139, .12);
+    }
+
+    main {
+      min-width: 0;
+      padding: 32px 36px 44px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+    }
+
+    .eyebrow {
+      margin: 0 0 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 28px;
+      letter-spacing: -.5px;
+    }
+
+    .clock {
+      text-align: right;
+    }
+
+    .clock strong {
+      display: block;
+      color: var(--navy);
+      font-size: 20px;
+    }
+
+    .clock span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      border: 1px solid rgba(224, 232, 237, .85);
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: 0 8px 24px rgba(39, 73, 96, .055);
+    }
+
+    .sensor-card {
+      position: relative;
+      min-height: 142px;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .sensor-card::after {
+      content: "";
+      position: absolute;
+      right: -28px;
+      bottom: -38px;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--tint);
+      opacity: .65;
+    }
+
+    .sensor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sensor-icon {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      color: var(--accent);
+      background: var(--tint);
+      font-size: 16px;
+    }
+
+    .sensor-value {
+      margin: 0;
+      color: var(--navy);
+      font-size: 27px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .sensor-value small {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .sensor-note {
+      display: block;
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .green-card { --accent: var(--green-dark); --tint: #eaf7ed; }
+    .blue-card { --accent: #579dc4; --tint: #edf7fb; }
+    .orange-card { --accent: #d49343; --tint: #fff4e4; }
+    .red-card { --accent: #cf6262; --tint: #fdeeee; }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(280px, .75fr);
+      gap: 18px;
+    }
+
+    .section-card {
+      padding: 22px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 18px;
+      color: var(--navy);
+      font-size: 16px;
+    }
+
+    .section-title span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .environment {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      align-items: center;
+      gap: 22px;
+      min-height: 250px;
+    }
+
+    .humidity-ring {
+      display: grid;
+      place-items: center;
+      width: 168px;
+      height: 168px;
+      margin: auto;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle closest-side, white 79%, transparent 80% 99%),
+        conic-gradient(var(--blue) 0 64%, #edf3f6 64% 100%);
+    }
+
+    .ring-content {
+      text-align: center;
+    }
+
+    .ring-content strong {
+      display: block;
+      color: var(--navy);
+      font-size: 38px;
+    }
+
+    .ring-content span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .env-bars {
+      display: grid;
+      gap: 20px;
+    }
+
+    .env-row {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) 38px;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .track {
+      height: 8px;
+      border-radius: 99px;
+      background: #edf2f4;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: inherit;
+    }
+
+    .env-row strong {
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .control-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 68px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .control-icon {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #eef4f6;
+      font-size: 18px;
+    }
+
+    .control-name strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--navy);
+      font-size: 13px;
+    }
+
+    .control-name span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 99px;
+      background: #ccd7dc;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(28, 55, 73, .18);
+      transition: .2s ease;
+    }
+
+    .switch.on {
+      background: var(--green-dark);
+    }
+
+    .switch.on::after {
+      transform: translateX(20px);
+    }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .plant-card,
+    .log-card {
+      min-height: 150px;
+    }
+
+    .plant-info {
+      display: grid;
+      grid-template-columns: 86px 1fr;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .plant-visual {
+      display: grid;
+      place-items: center;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: #edf8ef;
+      font-size: 44px;
+    }
+
+    .plant-info h3 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 14px;
+    }
+
+    .plant-info p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .progress-wrap {
+      height: 7px;
+      border-radius: 99px;
+      background: #edf2f4;
+      overflow: hidden;
+    }
+
+    .progress-wrap div {
+      width: 72%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--green);
+    }
+
+    .log-list {
+      display: grid;
+      gap: 11px;
+    }
+
+    .log-row {
+      display: grid;
+      grid-template-columns: 8px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .log-row i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .log-row strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .log-row time {
+      font-size: 10px;
+    }
+
+    @media (max-width: 1100px) {
+      .sensor-grid {
+        grid-template-columns: repeat(3, minmax(150px, 1fr));
+      }
+
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        display: block;
+      }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+        padding: 15px;
+      }
+
+      .brand {
+        margin: 0 4px 12px;
+      }
+
+      .nav {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .nav-item {
+        justify-content: center;
+        padding: 10px 6px;
+        font-size: 11px;
+      }
+
+      .nav-item.active {
+        box-shadow: inset 0 -3px var(--green);
+      }
+
+      .nav-icon {
+        display: none;
+      }
+
+      .sidebar-status {
+        display: none;
+      }
+
+      main {
+        padding: 22px 16px 32px;
+      }
+
+      .topbar {
+        align-items: flex-end;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .clock strong {
+        font-size: 16px;
+      }
+
+      .sensor-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .sensor-card {
+        min-height: 132px;
+      }
+
+      .environment {
+        grid-template-columns: 1fr;
+      }
+
+      .lower-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .sensor-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .clock span {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">⌂</div>
+        <span>Nhà Thông Minh</span>
+      </div>
+
+      <nav class="nav" aria-label="Điều hướng">
+        <button class="nav-item active" type="button"><span class="nav-icon">⌂</span>Tổng quan</button>
+        <button class="nav-item" type="button"><span class="nav-icon">◫</span>Thiết bị</button>
+        <button class="nav-item" type="button"><span class="nav-icon">↗</span>Hoạt động</button>
+        <button class="nav-item" type="button"><span class="nav-icon">⚙</span>Cài đặt</button>
+      </nav>
+
+      <div class="sidebar-status">
+        <span class="status-dot"></span>
+        <span>Hệ thống đang kết nối</span>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Bảng điều khiển</p>
+          <h1>Xin chào, Gia đình!</h1>
+        </div>
+        <div class="clock">
+          <strong id="clock-time">08:35</strong>
+          <span id="clock-date">Thứ Hai, 12 tháng 5</span>
+        </div>
+      </header>
+
+      <section class="sensor-grid" aria-label="Trạng thái cảm biến">
+        <article class="card sensor-card green-card">
+          <div class="sensor-head"><span>Nhận diện</span><span class="sensor-icon">♙</span></div>
+          <p class="sensor-value" id="identity-value">Đúng</p>
+          <span class="sensor-note">Danh tính hợp lệ</span>
+        </article>
+
+        <article class="card sensor-card red-card">
+          <div class="sensor-head"><span>Khí gas</span><span class="sensor-icon">◉</span></div>
+          <p class="sensor-value" id="gas-value">An toàn</p>
+          <span class="sensor-note">Không phát hiện rò rỉ</span>
+        </article>
+
+        <article class="card sensor-card orange-card">
+          <div class="sensor-head"><span>Chuyển động</span><span class="sensor-icon">⌁</span></div>
+          <p class="sensor-value" id="motion-value">Có</p>
+          <span class="sensor-note">Phát hiện 2 phút trước</span>
+        </article>
+
+        <article class="card sensor-card blue-card">
+          <div class="sensor-head"><span>Ánh sáng</span><span class="sensor-icon">☼</span></div>
+          <p class="sensor-value" id="light-value">Tốt</p>
+          <span class="sensor-note">Cảm biến phòng khách</span>
+        </article>
+
+        <article class="card sensor-card blue-card">
+          <div class="sensor-head"><span>Độ ẩm</span><span class="sensor-icon">♢</span></div>
+          <p class="sensor-value" id="humidity-value">64<small>%</small></p>
+          <span class="sensor-note">Mức độ ẩm vừa phải</span>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="card section-card">
+          <h2 class="section-title">Môi trường <span>Cập nhật theo thời gian thực</span></h2>
+          <div class="environment">
+            <div class="humidity-ring">
+              <div class="ring-content"><strong>64%</strong><span>Độ ẩm</span></div>
+            </div>
+            <div class="env-bars">
+              <div class="env-row">
+                <span>Không khí</span>
+                <div class="track"><div class="fill" style="width: 72%; background: var(--green);"></div></div>
+                <strong>Tốt</strong>
+              </div>
+              <div class="env-row">
+                <span>Nhiệt độ</span>
+                <div class="track"><div class="fill" style="width: 58%; background: var(--orange);"></div></div>
+                <strong>26°</strong>
+              </div>
+              <div class="env-row">
+                <span>Ánh sáng</span>
+                <div class="track"><div class="fill" style="width: 64%; background: var(--blue);"></div></div>
+                <strong>64%</strong>
+              </div>
+              <div class="env-row">
+                <span>Tiếng ồn</span>
+                <div class="track"><div class="fill" style="width: 28%; background: #b7a4d8;"></div></div>
+                <strong>Thấp</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card section-card">
+          <h2 class="section-title">Điều khiển <span>4 thiết bị</span></h2>
+          <div class="control-list">
+            <div class="control-row">
+              <div class="control-icon">♨</div>
+              <div class="control-name"><strong>Quạt</strong><span id="fan-status">Đang bật</span></div>
+              <button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Bật hoặc tắt quạt" data-status="fan-status"></button>
+            </div>
+            <div class="control-row">
+              <div class="control-icon">◈</div>
+              <div class="control-name"><strong>Cửa chính</strong><span id="door-status">Đang đóng</span></div>
+              <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Mở hoặc đóng cửa" data-status="door-status"></button>
+            </div>
+            <div class="control-row">
+              <div class="control-icon">☼</div>
+              <div class="control-name"><strong>Đèn phòng khách</strong><span id="light-status">Đang bật</span></div>
+              <button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Bật hoặc tắt đèn" data-status="light-status"></button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="lower-grid">
+        <article class="card section-card plant-card">
+          <h2 class="section-title">Tuổi cây <span>Chăm sóc</span></h2>
+          <div class="plant-info">
+            <div class="plant-visual">🌿</div>
+            <div>
+              <h3>Cây cảnh trong nhà</h3>
+              <p>Đã trồng được 32 ngày<br>Tưới tiếp sau 2 ngày</p>
+              <div class="progress-wrap"><div></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card section-card log-card">
+          <h2 class="section-title">Hoạt động gần đây <span>Hôm nay</span></h2>
+          <div class="log-list">
+            <div class="log-row"><i></i><strong>Quạt đã được bật</strong><time>08:32</time></div>
+            <div class="log-row"><i style="background: var(--blue);"></i><strong>Phát hiện chuyển động</strong><time>08:18</time></div>
+            <div class="log-row"><i style="background: var(--orange);"></i><strong>Đèn phòng khách bật</strong><time>07:45</time></div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-time").textContent =
+        now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("clock-date").textContent =
+        now.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long" });
+    }
+
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    document.querySelectorAll(".switch").forEach((button) => {
+      button.addEventListener("click", () => {
+        const isOn = button.classList.toggle("on");
+        button.setAttribute("aria-checked", String(isOn));
+
+        const status = document.getElementById(button.dataset.status);
+        if (!status) return;
+
+        if (status.id === "fan-status") {
+          status.textContent = isOn ? "Đang bật" : "Đang tắt";
+        } else if (status.id === "door-status") {
+          status.textContent = isOn ? "Đang mở" : "Đang đóng";
+        } else if (status.id === "light-status") {
+          status.textContent = isOn ? "Đang bật" : "Đang tắt";
+        }
+      });
+    });
+
+    document.querySelectorAll(".nav-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((nav) => nav.classList.remove("active"));
+        item.classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>
