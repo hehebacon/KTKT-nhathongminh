@@ -63,9 +63,13 @@ API trả về danh sách lệnh gồm `id`, `device`, `state` (1 bật/mở, 0 
 
 ## 5. AI Chat with Cloudflare Workers AI
 
-The website includes an AI chat panel backed by `POST /api/chat`. It uses Cloudflare Workers AI function calling. The model can request only two tools:
-- `get_sensor_data()`: read the latest telemetry row from D1.
-- `set_device(device, state)`: propose switching the fan or light. The browser asks the user to confirm, then the server validates the action and queues it.
+The website includes a Smart Home Agent backed by `POST /api/chat` and Cloudflare Workers AI function calling. The agent can autonomously choose and chain read-only tools over multiple reasoning rounds (up to 4 rounds / 6 tool calls per user turn):
+- `get_home_status()`: read the latest telemetry, data freshness, and recent commands.
+- `get_sensor_history(limit)`: inspect recent sensor readings for trends (up to 20 rows).
+- `get_command_status()`: inspect queued/recent commands.
+- `set_device(device, state)`: propose switching only the demo fan or light. The browser asks the user to confirm, then the server validates and queues the command.
+
+The agent distinguishes sensor readings from device feedback. The current schema does not receive confirmed relay/device state, so a queued or ESP32-fetched command must never be described as proof that a physical device changed state. Read-only tools can run automatically; write actions always stop for user confirmation.
 
 AI chat uses the existing `CONTROL_TOKEN` authentication. The token stays in the browser session and is sent to the same-origin Pages Function; it is never sent to the model. Do not paste secrets into chat.
 
@@ -81,4 +85,4 @@ The endpoint returns `WORKERS_AI_NOT_CONFIGURED` until this binding is active. W
 
 ### AI safety boundary
 
-The AI tool allowlist deliberately includes only fan and light for this demo. It cannot operate doors/locks, gas valves, pumps, heaters, or arbitrary GPIO. The model only proposes an action; the backend independently validates the device and state, and a human must confirm before a command is inserted into D1. This is a prototype, not a safety-rated home-control system.
+The AI write-tool allowlist deliberately includes only fan and light for this demo. It cannot operate doors/locks, gas valves, pumps, heaters, high-power appliances, or arbitrary GPIO. The model only proposes an action; the backend independently validates the device and state, and a human must confirm before a command is inserted into D1. Read tools are limited to fixed, parameterized SELECT queries. This is a prototype, not a safety-rated home-control system.
