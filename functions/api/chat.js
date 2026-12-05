@@ -12,7 +12,7 @@ function localNow() {
 
 async function createSchedule(env, args) {
   if (!ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") throw new Error("DEVICE_NOT_ALLOWED");
-  if (typeof args.run_at !== "string" || !/(Z|[+-]\\d{2}:\\d{2})$/i.test(args.run_at)) throw new Error("TIMEZONE_OFFSET_REQUIRED");
+  if (typeof args.run_at !== "string" || !/(Z|[+-]\d{2}:\d{2})$/i.test(args.run_at)) throw new Error("TIMEZONE_OFFSET_REQUIRED");
   const timestamp = Date.parse(args.run_at);
   const now = Date.now();
   if (!Number.isFinite(timestamp) || timestamp < now + 30000) throw new Error("SCHEDULE_MUST_BE_AT_LEAST_30_SECONDS_IN_FUTURE");
