@@ -57,9 +57,7 @@ const tools = [
   { name: "navigate_page", description: "Chuyển trang giao diện theo yêu cầu người dùng. Chỉ hỗ trợ devices, sensors, activity, settings.", parameters: { type: "object", properties: { page: { type: "string", enum: ["devices", "sensors", "activity", "settings"] } }, required: ["page"] } },
   { name: "refresh_data", description: "Yêu cầu giao diện tải lại dữ liệu cảm biến mới nhất.", parameters: { type: "object", properties: {}, required: [] } },
   { name: "get_ui_state", description: "Đọc trạng thái giao diện hiện tại do trình duyệt gửi lên, gồm trang đang mở và trạng thái giọng đọc AI.", parameters: { type: "object", properties: {}, required: [] } },
-  { name: "set_voice_output", description: "Bật hoặc tắt chức năng đọc câu trả lời bằng giọng nói của AI.", parameters: { type: "object", properties: { enabled: { type: "boolean" } }, required: ["enabled"] } },
   { name: "set_voice_rate", description: "Điều chỉnh tốc độ đọc giọng nói của AI trong khoảng 0.7 đến 1.3; 1 là tốc độ bình thường.", parameters: { type: "object", properties: { rate: { type: "number", minimum: 0.7, maximum: 1.3 } }, required: ["rate"] } },
-  { name: "set_elder_mode", description: "Bật hoặc tắt chế độ hỗ trợ người lớn tuổi: chữ lớn, giao diện dễ đọc, hướng dẫn từng bước và giọng đọc chậm.", parameters: { type: "object", properties: { enabled: { type: "boolean" } }, required: ["enabled"] } }
 ];
 
 const SYSTEM_PROMPT = [
@@ -169,19 +167,11 @@ export async function onRequest({ request, env }) {
         } else if (name === "refresh_data") {
           uiActions.push({ type: "refresh_data" });
           output = { ok: true, note: "Đã gửi yêu cầu làm mới dữ liệu cho giao diện." };
-        } else if (name === "set_voice_output") {
-          if (typeof args.enabled !== "boolean") throw new Error("INVALID_ARGUMENTS");
-          uiActions.push({ type: "voice_output", enabled: args.enabled });
-          output = { ok: true, enabled: args.enabled };
         } else if (name === "set_voice_rate") {
           const rate = Number(args.rate);
           if (!Number.isFinite(rate) || rate < 0.7 || rate > 1.3) throw new Error("VOICE_RATE_OUT_OF_RANGE");
           uiActions.push({ type: "voice_rate", rate });
           output = { ok: true, rate, note: "Đã yêu cầu giao diện cập nhật tốc độ đọc." };
-        } else if (name === "set_elder_mode") {
-          if (typeof args.enabled !== "boolean") throw new Error("INVALID_ARGUMENTS");
-          uiActions.push({ type: "elder_mode", enabled: args.enabled });
-          output = { ok: true, enabled: args.enabled };
         } else {
           output = await runReadTool(env, name, args, uiState);
         }
