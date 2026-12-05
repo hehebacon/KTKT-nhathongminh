@@ -115,7 +115,76 @@ button,.btn,.switch{touch-action:manipulation}
 <article class="card section" id="activity-panel"><h2 class="section-title">Dữ liệu gần đây <span>30 bản ghi gần nhất</span></h2><div class="log" id="history"><div class="empty">Chưa có dữ liệu từ ESP32.</div></div></article>
 </section>
 <section class="card section" id="settings-panel" style="margin-top:15px"><h2 class="section-title">Cài đặt kết nối <span>Cloudflare Pages</span></h2><div class="settings"><button class="btn" id="set-token">Thiết lập mã điều khiển</button><button class="btn" id="refresh">Làm mới dữ liệu</button><span class="pill">API: /api/telemetry</span></div><p class="notice">Mã điều khiển được lưu trong phiên trình duyệt. Không chia sẻ mã này. API chỉ hoạt động sau khi tạo D1 Database và cấu hình secrets trên Cloudflare.</p></section>
-</main></div><div class="toast" id="toast"></div>
+</main></div>
+<!-- Smart-home AI assistant -->
+<button id="ai-chat-launcher" class="ai-launcher" type="button" aria-label="Mở trợ lý AI">✦ AI</button>
+<section id="ai-chat-panel" class="ai-chat-panel" aria-label="Trợ lý AI" hidden>
+  <header class="ai-chat-head"><div><b>✦ Trợ lý Nhà Thông Minh</b><small>Workers AI · Function calling</small></div><button id="ai-chat-close" class="ai-close" type="button" aria-label="Đóng">×</button></header>
+  <div id="ai-chat-messages" class="ai-chat-messages"><div class="ai-msg assistant">Xin chào! Mình có thể đọc dữ liệu cảm biến hoặc hỗ trợ bật/tắt quạt và đèn.</div></div>
+  <form id="ai-chat-form" class="ai-chat-form"><input id="ai-chat-input" maxlength="600" autocomplete="off" placeholder="Ví dụ: Độ ẩm hiện tại bao nhiêu?" aria-label="Tin nhắn cho AI"><button type="submit">Gửi</button></form>
+  <p class="ai-chat-note">Lệnh điều khiển cần bạn xác nhận. AI không điều khiển cửa, van gas hoặc máy bơm.</p>
+</section>
+<style>
+.ai-launcher{position:fixed;right:22px;bottom:22px;z-index:50;border:1px solid #3b806f;border-radius:999px;background:linear-gradient(135deg,#39d6a0,#2589a7);color:#061b20;font-weight:800;padding:13px 18px;box-shadow:0 8px 28px #0006;cursor:pointer}
+.ai-chat-panel{position:fixed;right:22px;bottom:82px;z-index:51;width:min(390px,calc(100vw - 24px));height:min(570px,calc(100dvh - 110px));background:#101d30;border:1px solid #30435b;border-radius:18px;box-shadow:0 18px 60px #0009;display:flex;flex-direction:column;overflow:hidden}
+.ai-chat-panel[hidden]{display:none}
+.ai-chat-head{display:flex;justify-content:space-between;align-items:center;padding:15px;border-bottom:1px solid #26364d}
+.ai-chat-head small{display:block;color:#91a2b8;font-size:11px;margin-top:3px}
+.ai-close{background:transparent;border:0;color:#e8f0fa;font-size:25px;cursor:pointer}
+.ai-chat-messages{padding:13px;display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1}
+.ai-msg{max-width:90%;padding:10px 12px;border-radius:13px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-msg.assistant{background:#1a2d43;align-self:flex-start}
+.ai-msg.user{background:#176b5a;align-self:flex-end}
+.ai-confirm{display:flex;gap:8px;margin-top:9px}
+.ai-confirm button{border:1px solid #3b806f;border-radius:8px;padding:7px 10px;background:#1d554a;color:#e8f0fa;cursor:pointer}
+.ai-confirm button:last-child{background:#27364a;border-color:#40516a}
+.ai-chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid #26364d}
+.ai-chat-form input{min-width:0;flex:1;background:#0b1422;border:1px solid #30435b;border-radius:10px;padding:11px;color:#e8f0fa}
+.ai-chat-form button{background:#238c70;color:white;border:0;border-radius:10px;padding:0 15px;font-weight:700}
+.ai-chat-note{margin:0;padding:0 13px 12px;color:#91a2b8;font-size:10px;line-height:1.4}
+@media(max-width:480px){.ai-launcher{right:14px;bottom:14px}.ai-chat-panel{right:12px;bottom:70px;width:calc(100vw - 24px);height:min(570px,calc(100dvh - 90px))}}
+</style>
+<script>
+(()=>{
+ const panel=document.getElementById("ai-chat-panel"), launcher=document.getElementById("ai-chat-launcher");
+ const messagesEl=document.getElementById("ai-chat-messages"), input=document.getElementById("ai-chat-input");
+ const history=[];
+ const add=(text,role="assistant")=>{const el=document.createElement("div");el.className="ai-msg "+role;el.textContent=text;messagesEl.appendChild(el);messagesEl.scrollTop=messagesEl.scrollHeight;return el};
+ launcher.addEventListener("click",()=>{panel.hidden=false;launcher.hidden=true;input.focus()});
+ document.getElementById("ai-chat-close").addEventListener("click",()=>{panel.hidden=true;launcher.hidden=false});
+ async function callApi(payload){
+   const token=sessionStorage.getItem("controlToken")||"";
+   if(!token)throw new Error("Bạn cần thiết lập mã điều khiển ở mục Cài đặt trước khi dùng AI.");
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Control-Token":token},body:JSON.stringify(payload)});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error==="WORKERS_AI_NOT_CONFIGURED"?"Cloudflare chưa gắn Workers AI binding tên AI.":data.error==="UNAUTHORIZED"?"Mã điều khiển không đúng.":"Yêu cầu thất bại: "+(data.error||response.status));
+   return data;
+ }
+ document.getElementById("ai-chat-form").addEventListener("submit",async e=>{
+   e.preventDefault();const text=input.value.trim();if(!text)return;
+   input.value="";add(text,"user");history.push({role:"user",content:text});
+   const waiting=add("Đang suy nghĩ…");
+   try{
+     const data=await callApi({messages:history});
+     waiting.remove();
+     add(data.reply||"Mình chưa có câu trả lời.");
+     history.push({role:"assistant",content:data.reply||""});
+     if(data.pendingAction){
+       const box=document.createElement("div");box.className="ai-msg assistant";
+       const label=document.createElement("div");label.textContent="Xác nhận thao tác: "+(data.pendingAction.state?"BẬT ":"TẮT ")+data.pendingAction.label+"?";
+       const actions=document.createElement("div");actions.className="ai-confirm";
+       const yes=document.createElement("button");yes.type="button";yes.textContent="Xác nhận";
+       const no=document.createElement("button");no.type="button";no.textContent="Hủy";
+       yes.addEventListener("click",async()=>{yes.disabled=true;no.disabled=true;try{const done=await callApi({confirmAction:{device:data.pendingAction.device,state:data.pendingAction.state}});label.textContent=done.ok?"Đã xếp lệnh vào hàng đợi ESP32.":"Không thể xếp lệnh."; }catch(err){label.textContent=err.message}});
+       no.addEventListener("click",()=>{label.textContent="Đã hủy thao tác.";yes.remove();no.remove()});
+       actions.append(yes,no);box.append(label,actions);messagesEl.appendChild(box);messagesEl.scrollTop=messagesEl.scrollHeight;
+     }
+   }catch(err){waiting.remove();add(err.message);history.pop()}
+ });
+})();
+</script>
+
+<div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
 let controlToken=sessionStorage.getItem("controlToken")||"";
