@@ -107,6 +107,7 @@ export async function onRequest({ request, env }) {
 
   const agentMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
   let totalCalls = 0;
+  let pendingAction = null;
   for (let round = 0; round < MAX_AGENT_ROUNDS; round++) {
     let result;
     try { result = await env.AI.run(MODEL, { messages: agentMessages, tools, tool_choice: "auto", max_tokens: 500 }); }
@@ -114,17 +115,13 @@ export async function onRequest({ request, env }) {
 
     const calls = Array.isArray(result?.tool_calls) ? result.tool_calls : (Array.isArray(result?.choices?.[0]?.message?.tool_calls) ? result.choices[0].message.tool_calls : []);
     const answer = result?.response || result?.result || result?.output_text || result?.choices?.[0]?.message?.content || "";
-    if (!calls.length) return json({ reply: String(answer || "Mình chưa tạo được câu trả lời. Bro thử hỏi lại nhé.").slice(0, 2500), agent: true, rounds: round + 1, toolsUsed: totalCalls });
+    if (!calls.length) return json({ reply: String(answer || "Mình chưa tạo được câu trả lời. Bro thử hỏi lại nhé.").slice(0, 2500), pendingAction, agent: true, rounds: round + 1, toolsUsed: totalCalls });
     totalCalls += calls.length;
     if (totalCalls > MAX_TOOL_CALLS) return json({ reply: "Mình đã chạm giới hạn số lần truy vấn trong một lượt. Bro chia nhỏ yêu cầu giúp mình nhé.", agent: true, toolsUsed: totalCalls });
 
     const actionCalls = calls.filter(call => toolName(call) === "set_device");
-    if (actionCalls.length) {
-      if (actionCalls.length !== 1) return json({ reply: "Mình phát hiện nhiều thao tác điều khiển cùng lúc nên đã dừng để tránh nhầm lẫn. Bro yêu cầu từng thao tác nhé.", agent: true });
-      const args = parseArguments(actionCalls[0]);
-      if (!args || !ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") return json({ reply: "Thiết bị hoặc trạng thái này không nằm trong danh sách được phép điều khiển.", agent: true });
-      const label = args.device === "fan" ? "quạt" : "đèn";
-      return json({ reply: "Mình đề xuất " + (args.state ? "BẬT " : "TẮT ") + label + ". Bro xác nhận trước khi mình gửi lệnh nhé.", pendingAction: { device: args.device, state: args.state, label }, agent: true, toolsUsed: totalCalls });
+    if (actionCalls.length > 1 || (actionCalls.length && pendingAction)) {
+      return json({ reply: "Mình phát hiện nhiều thao tác điều khiển cùng lúc nên đã dừng để tránh nhầm lẫn. Bro yêu cầu từng thao tác nhé.", agent: true });
     }
 
     agentMessages.push(assistantToolMessage(calls, answer));
@@ -135,10 +132,17 @@ export async function onRequest({ request, env }) {
       let output;
       try {
         if (!args) throw new Error("INVALID_ARGUMENTS");
-        output = await runReadTool(env, name, args);
+        if (name === "set_device") {
+          if (!ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") throw new Error("DEVICE_NOT_ALLOWED");
+          const label = args.device === "fan" ? "quạt" : "đèn";
+          pendingAction = { device: args.device, state: args.state, label };
+          output = { requires_confirmation: true, proposed_action: (args.state ? "BẬT " : "TẮT ") + label, note: "Chưa thực hiện. Cần người dùng xác nhận." };
+        } else {
+          output = await runReadTool(env, name, args);
+        }
       } catch (error) { output = { error: String(error?.message || error) }; }
       agentMessages.push({ role: "tool", tool_call_id: toolCallId(call, i), name, content: JSON.stringify(output) });
     }
   }
-  return json({ reply: "Mình đã thu thập dữ liệu nhưng cần thêm một lượt phân tích. Bro thử hỏi cụ thể hơn nhé.", agent: true, rounds: MAX_AGENT_ROUNDS, toolsUsed: totalCalls });
+  return json({ reply: "Mình đã thu thập dữ liệu nhưng chưa hoàn tất phần phân tích. Bro thử hỏi cụ thể hơn nhé.", pendingAction, agent: true, rounds: MAX_AGENT_ROUNDS, toolsUsed: totalCalls });
 }
