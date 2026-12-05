@@ -123,7 +123,7 @@ button,.btn,.switch{touch-action:manipulation}
   <div id="ai-chat-messages" class="ai-chat-messages"><div class="ai-msg assistant">Xin chào! Mình có thể đọc dữ liệu cảm biến hoặc hỗ trợ bật/tắt quạt và đèn.</div></div>
   <form id="ai-chat-form" class="ai-chat-form"><input id="ai-chat-input" maxlength="600" autocomplete="off" placeholder="Ví dụ: Độ ẩm hiện tại bao nhiêu?" aria-label="Tin nhắn cho AI"><button type="submit">Gửi</button></form>
   <div class="ai-voice-tools">
-    <button id="ai-voice-toggle" class="ai-voice-btn" type="button">🎙 Nói với AI</button>
+    <button id="ai-voice-toggle" class="ai-mic-button" type="button" aria-label="Bắt đầu nói với AI" title="Nói với AI"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg><span>Nói</span></button>
     <button id="ai-voice-stop" class="ai-voice-btn secondary" type="button" disabled>Dừng nghe</button>
     <button id="ai-tts-toggle" class="ai-voice-btn secondary" type="button" aria-pressed="true">🔊 Giọng AI: Bật</button>
     <label class="ai-voice-choice">Giọng đọc <select id="ai-voice-select" aria-label="Chọn giọng đọc"><option value="">Đang tải giọng…</option></select></label>
@@ -151,6 +151,11 @@ button,.btn,.switch{touch-action:manipulation}
 .ai-chat-note{margin:0;padding:0 13px 12px;color:#91a2b8;font-size:10px;line-height:1.4}
 .ai-voice-tools{display:flex;flex-wrap:wrap;gap:7px;padding:9px 12px 5px;border-top:1px solid #26364d}
 .ai-voice-btn{border:1px solid #327b69;border-radius:9px;background:#176b5a;color:#f1fff9;padding:8px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.ai-mic-button{width:48px;height:48px;flex:0 0 48px;border:0;border-radius:50%;background:linear-gradient(145deg,#20b889,#08785f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 4px 16px rgba(16,185,129,.28);cursor:pointer;font-size:9px;font-weight:800}
+.ai-mic-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ai-mic-button:disabled{opacity:.5;cursor:not-allowed}
+.ai-mic-button.listening{background:#d94b59;box-shadow:0 0 0 5px rgba(217,75,89,.18);animation:mic-pulse 1.25s infinite}
+@keyframes mic-pulse{50%{box-shadow:0 0 0 9px rgba(217,75,89,.06)}}
 .ai-voice-btn.secondary{background:#1b2b40;border-color:#40516a;color:#dce8f5}
 .ai-voice-btn:disabled{opacity:.45;cursor:not-allowed}
 .ai-voice-choice{display:flex;align-items:center;gap:6px;color:#91a2b8;font-size:10px}
@@ -253,7 +258,7 @@ button,.btn,.switch{touch-action:manipulation}
  }else{
    recognition=new SpeechRecognition();
    recognition.lang="vi-VN";recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
-   recognition.onstart=()=>{listening=true;voiceButton.disabled=true;stopButton.disabled=false;setVoiceStatus("Đang nghe… Hãy nói tiếng Việt.",true)};
+   recognition.onstart=()=>{listening=true;voiceButton.disabled=true;voiceButton.classList.add("listening");voiceButton.setAttribute("aria-label","Đang nghe, dừng nhận diện");voiceButton.querySelector("span").textContent="Đang nghe";stopButton.disabled=false;setVoiceStatus("Đang nghe… Hãy nói tiếng Việt.",true)};
    recognition.onresult=event=>{
      let finalText="",interim="";
      for(let i=event.resultIndex;i<event.results.length;i++){
@@ -267,7 +272,7 @@ button,.btn,.switch{touch-action:manipulation}
      const messages={"not-allowed":"Bạn chưa cấp quyền micro cho website.","no-speech":"Chưa nghe thấy tiếng nói. Hãy thử lại.",network:"Lỗi mạng khi nhận diện giọng nói.","audio-capture":"Không tìm thấy micro."};
      setVoiceStatus(messages[event.error]||("Lỗi nhận diện giọng nói: "+event.error));
    };
-   recognition.onend=()=>{listening=false;voiceButton.disabled=false;stopButton.disabled=true;if(voiceStatus.textContent.startsWith("Đang nghe"))setVoiceStatus("Đã dừng nghe.")};
+   recognition.onend=()=>{listening=false;voiceButton.disabled=false;voiceButton.classList.remove("listening");voiceButton.setAttribute("aria-label","Bắt đầu nói với AI");voiceButton.querySelector("span").textContent="Nói";stopButton.disabled=true;if(voiceStatus.textContent.startsWith("Đang nghe"))setVoiceStatus("Đã dừng nghe.")};
    voiceButton.addEventListener("click",()=>{
      if(!panel.hidden&&recognition&&!listening){try{if("speechSynthesis" in window)window.speechSynthesis.cancel();recognition.start()}catch(error){setVoiceStatus("Không thể bật micro: "+error.message)}}
    });
