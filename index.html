@@ -163,6 +163,39 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
  body[data-page="devices"] #devices-panel .control{padding:10px}
  body[data-page="devices"] #devices-panel .control-info b{font-size:14px}
 }
+
+/* Restored motion design: page transitions + lively device controls */
+@keyframes page-rise-in{from{opacity:0;transform:translateY(14px) scale(.99);filter:blur(2px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes control-pop-in{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes soft-glow{0%,100%{box-shadow:0 0 0 0 #39d6a000}50%{box-shadow:0 0 0 5px #39d6a018}}
+.main.page-enter .top,.main.page-enter .statusbar{animation:page-rise-in .42s cubic-bezier(.2,.75,.25,1) both}
+.main.page-enter #devices-panel,.main.page-enter #sensors-panel,.main.page-enter .section-grid>.card.section,.main.page-enter .bottom-grid,.main.page-enter #settings-panel{animation:control-pop-in .42s cubic-bezier(.2,.75,.25,1) both}
+.main.page-enter #devices-panel{animation-delay:.06s}
+.main.page-enter #sensors-panel{animation-delay:.08s}
+.main.page-enter .section-grid>.card.section{animation-delay:.12s}
+.main.page-enter .bottom-grid{animation-delay:.1s}
+.main.page-enter #settings-panel{animation-delay:.08s}
+#devices-panel .control{position:relative;overflow:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,background .25s,box-shadow .25s}
+#devices-panel .control:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#ffffff0b 48%,transparent 70%);transform:translateX(-120%);transition:transform .55s ease;pointer-events:none}
+#devices-panel .control:hover{transform:translateY(-4px);border-color:#4c7a83;box-shadow:0 12px 28px #0004,0 0 18px #39d6a012}
+#devices-panel .control:hover:before{transform:translateX(120%)}
+#devices-panel .control .ico{transition:transform .3s cubic-bezier(.2,.8,.2,1),background .25s,box-shadow .25s}
+#devices-panel .control:hover .ico{transform:scale(1.08) rotate(-5deg);box-shadow:0 0 22px #39d6a025}
+#devices-panel .switch{transition:background .25s,box-shadow .25s,transform .2s}
+#devices-panel .switch:after{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+#devices-panel .switch.on:after{box-shadow:0 1px 7px #05291f77}
+#devices-panel .switch.on{animation:soft-glow .55s ease}
+.nav button{transition:background .22s,color .22s,transform .22s,box-shadow .22s}
+.nav button.active{animation:nav-select .3s ease}
+.btn,.settings .btn{transition:transform .2s,box-shadow .2s,border-color .2s,filter .2s}
+.btn:hover,.settings .btn:hover{transform:translateY(-2px);box-shadow:0 7px 18px #0003}
+.ai-chat-panel:not([hidden]){animation:page-rise-in .25s ease both}
+.ai-launcher{transition:transform .22s,box-shadow .22s,filter .22s}
+.ai-launcher:hover{transform:translateY(-4px) scale(1.04)}
+@media(prefers-reduced-motion:reduce){
+ .main.page-enter .top,.main.page-enter .statusbar,.main.page-enter #devices-panel,.main.page-enter #sensors-panel,.main.page-enter .section-grid>.card.section,.main.page-enter .bottom-grid,.main.page-enter #settings-panel{animation:none!important}
+ #devices-panel .control,#devices-panel .control:before,#devices-panel .control .ico,#devices-panel .switch,#devices-panel .switch:after,.nav button,.btn,.settings .btn,.ai-chat-panel,.ai-launcher{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body data-page="devices">
@@ -402,6 +435,7 @@ const pageInfo={
 function showPage(page){
  if(!pageInfo[page])return;
  document.body.dataset.page=page;
+ const main=document.querySelector(".main");main.classList.remove("page-enter");void main.offsetWidth;main.classList.add("page-enter");
  document.querySelectorAll(".nav button").forEach(x=>{const active=x.dataset.page===page;x.classList.toggle("active",active);x.setAttribute("aria-current",active?"page":"false")});
  $("page-title").textContent=pageInfo[page][0];$("page-subtitle").textContent=pageInfo[page][1];
 }
