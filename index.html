@@ -39,7 +39,7 @@ button,.btn,.switch{touch-action:manipulation}
   .side{position:relative;top:auto;width:100%;height:auto;padding:13px 14px 10px;border-right:0;border-bottom:1px solid var(--line)}
   .brand{padding:0 3px 12px;font-size:14px}
   .logo{width:35px;height:35px;border-radius:11px}
-  .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   .nav button{min-width:0;min-height:43px;text-align:center;padding:8px 3px;font-size:11px;white-space:nowrap}
   .nav button.active{box-shadow:inset 0 -3px var(--green)}
   .side-bottom{display:none}
@@ -123,7 +123,7 @@ button:disabled,.btn:disabled{transform:none;filter:none}
 body[data-page="devices"] #sensors-panel,
 body[data-page="devices"] .section-grid>.card.section:not(#devices-panel),
 body[data-page="devices"] .bottom-grid,
-body[data-page="devices"] #settings-panel{display:none!important}
+body[data-page="devices"] #settings-panel,body[data-page="devices"] #schedules-panel{display:none!important}
 body[data-page="devices"] #devices-panel{display:block!important;order:3;margin:0;padding:clamp(22px,4vw,34px);border-color:#31516b;background:linear-gradient(145deg,#172b40,#101b2d)}
 body[data-page="devices"] #devices-panel .section-title{font-size:20px;margin-bottom:22px}
 body[data-page="devices"] #devices-panel .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -137,7 +137,7 @@ body[data-page="devices"] #devices-panel .switch.on:after{transform:translateX(2
 body[data-page="devices"] #devices-panel .notice{margin-bottom:0}
 body[data-page="sensors"] #devices-panel,
 body[data-page="sensors"] .bottom-grid,
-body[data-page="sensors"] #settings-panel{display:none!important}
+body[data-page="sensors"] #settings-panel,body[data-page="sensors"] #schedules-panel{display:none!important}
 body[data-page="sensors"] #sensors-panel{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));order:3;margin:0 0 16px}
 body[data-page="sensors"] #sensors-panel:before{content:"GIÁM SÁT MÔI TRƯỜNG";grid-column:1/-1;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1.4px}
 body[data-page="sensors"] .section-grid{display:block}
@@ -145,7 +145,7 @@ body[data-page="sensors"] .section-grid>.card.section:not(#devices-panel){displa
 body[data-page="activity"] #devices-panel,
 body[data-page="activity"] #sensors-panel,
 body[data-page="activity"] .section-grid>.card.section,
-body[data-page="activity"] #settings-panel,
+body[data-page="activity"] #settings-panel,body[data-page="activity"] #schedules-panel,
 body[data-page="activity"] .bottom-grid>.card.section:not(#activity-panel){display:none!important}
 body[data-page="activity"] .bottom-grid{display:block!important;margin:0}
 body[data-page="activity"] #activity-panel{display:block!important}
@@ -154,7 +154,7 @@ body[data-page="activity"] .log-row{padding:15px 4px;border-bottom:1px solid var
 body[data-page="settings"] #devices-panel,
 body[data-page="settings"] #sensors-panel,
 body[data-page="settings"] .section-grid,
-body[data-page="settings"] .bottom-grid{display:none!important}
+body[data-page="settings"] .bottom-grid,body[data-page="settings"] #schedules-panel{display:none!important}
 body[data-page="settings"] #settings-panel{display:block!important;margin:0!important}
 body[data-page="settings"] .settings{gap:12px}
 body[data-page="settings"] .settings .btn{padding:12px 16px}
@@ -176,6 +176,17 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
  body[data-page="devices"] #devices-panel .control-info b{font-size:14px}
 }
 
+body[data-page="schedules"] #sensors-panel,body[data-page="schedules"] .section-grid,body[data-page="schedules"] .bottom-grid,body[data-page="schedules"] #devices-panel,body[data-page="schedules"] #settings-panel{display:none!important}
+body[data-page="schedules"] #schedules-panel{display:block!important;margin:0!important}
+.schedule-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.schedule-form label{display:grid;gap:6px;color:var(--muted);font-size:14px}
+.schedule-form input,.schedule-form select{width:100%;min-width:0;min-height:52px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0b1422;color:var(--text);font:inherit}
+.schedule-form button{min-height:52px;align-self:end}
+.schedule-list{display:grid;gap:10px;margin-top:18px}
+.schedule-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#142338}
+.schedule-row b{display:block}.schedule-row small{display:block;color:var(--muted);margin-top:4px}
+.schedule-row .btn{flex:none}
+@media(max-width:760px){.schedule-form{grid-template-columns:1fr}.schedule-row{align-items:flex-start}.schedule-row .btn{min-height:48px}}
 /* Tap-to-toggle device tiles: the whole card is the control. */
 .device-tile{color:var(--text);font:inherit;text-align:left;cursor:pointer;user-select:none;outline:none}
 .device-tile[aria-disabled="true"],.device-tile.unavailable{cursor:not-allowed;opacity:.58;filter:saturate(.55)}
@@ -225,7 +236,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
 <div class="layout">
 <aside class="side">
   <div class="brand"><div class="logo">⌂</div><span>NHÀ THÔNG MINH</span></div>
-  <nav class="nav"><button class="active" data-page="devices">⌘ &nbsp; Điều khiển</button><button data-page="sensors">◉ &nbsp; Cảm biến</button><button data-page="activity">◷ &nbsp; Hoạt động</button><button data-page="settings">⚙ &nbsp; Cài đặt</button></nav>
+  <nav class="nav"><button class="active" data-page="devices">⌘ &nbsp; Điều khiển</button><button data-page="sensors">◉ &nbsp; Cảm biến</button><button data-page="activity">◷ &nbsp; Hoạt động</button><button data-page="schedules">◷ &nbsp; Hẹn giờ</button><button data-page="settings">⚙ &nbsp; Cài đặt</button></nav>
   <div class="side-bottom"><span class="dot" id="side-dot"></span><span id="side-status">Đang chờ dữ liệu ESP32</span><br><small>Cloudflare API · D1 Database</small></div>
 </aside>
 <main class="main">
@@ -251,7 +262,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
 <article class="card section"><h2 class="section-title">Chăm sóc cây <span>Trạng thái</span></h2><div class="plant"><div class="plant-icon">🌱</div><div><b>Hệ thống tưới tự động</b><p id="plant-note">Đang chờ dữ liệu độ ẩm đất.</p></div></div></article>
 <article class="card section" id="activity-panel"><h2 class="section-title">Dữ liệu gần đây <span>30 bản ghi gần nhất</span></h2><div class="log" id="history"><div class="empty">Chưa có dữ liệu từ ESP32.</div></div></article>
 </section>
-<section class="card section" id="settings-panel" style="margin-top:15px"><h2 class="section-title">Cài đặt kết nối <span>Cloudflare Pages</span></h2><div class="settings"><button class="btn" id="set-token">Thiết lập mã điều khiển</button><button class="btn" id="refresh">Làm mới dữ liệu</button><span class="pill">API: /api/telemetry</span></div><p class="notice">Mã điều khiển được lưu trong phiên trình duyệt. Không chia sẻ mã này. API chỉ hoạt động sau khi tạo D1 Database và cấu hình secrets trên Cloudflare.</p></section>
+<section class="card section" id="schedules-panel" style="margin-top:15px;display:none"><h2 class="section-title">Lịch hẹn <span>Quạt và đèn</span></h2><form id="schedule-form" class="schedule-form"><label>Thiết bị<select id="schedule-device" required><option value="light">Đèn</option><option value="fan">Quạt</option></select></label><label>Hành động<select id="schedule-state" required><option value="false">Tắt</option><option value="true">Bật</option></select></label><label>Thời điểm<input id="schedule-time" type="datetime-local" required></label><label>Lặp lại<select id="schedule-repeat"><option value="none">Một lần</option><option value="daily">Mỗi ngày</option></select></label><button class="btn" type="submit">＋ Tạo lịch hẹn</button></form><p class="notice">Lịch được máy chủ kiểm tra mỗi phút. Khi đến giờ, hệ thống chỉ gửi lệnh vào hàng đợi ESP32; trạng thái phần cứng cần ESP32 phản hồi riêng.</p><div id="schedule-list" class="schedule-list"><div class="empty">Chưa tải danh sách lịch.</div></div></section>\n<section class="card section" id="settings-panel" style="margin-top:15px"><h2 class="section-title">Cài đặt kết nối <span>Cloudflare Pages</span></h2><div class="settings"><button class="btn" id="set-token">Thiết lập mã điều khiển</button><button class="btn" id="refresh">Làm mới dữ liệu</button><span class="pill">API: /api/telemetry</span></div><p class="notice">Mã điều khiển được lưu trong phiên trình duyệt. Không chia sẻ mã này. API chỉ hoạt động sau khi tạo D1 Database và cấu hình secrets trên Cloudflare.</p></section>
 </main></div>
 <!-- Smart-home AI assistant -->
 <button id="ai-chat-launcher" class="ai-launcher" type="button" aria-label="Mở trợ lý AI">✦ AI</button>
@@ -458,7 +469,7 @@ function renderHistory(rows){const el=$("history");if(!rows.length){el.innerHTML
 async function refresh(){try{const res=await fetch("/api/telemetry",{cache:"no-store"});if(!res.ok)throw Error("API "+res.status);const data=await res.json();if(data.latest){render(data);setConnection(true,"Cập nhật lúc "+new Date(data.latest.created_at).toLocaleTimeString("vi-VN"))}else setConnection(false,"API hoạt động nhưng chưa có dữ liệu ESP32")}catch(e){setConnection(false,"Không lấy được dữ liệu: "+e.message)}}
 async function sendCommand(tile){if(!controlToken){toast("Hãy thiết lập mã điều khiển trước.");return}if(tile.getAttribute("aria-disabled")==="true"||tile.classList.contains("busy"))return;const device=tile.dataset.device;const state=!tile.classList.contains("on");tile.classList.add("busy");try{const r=await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json","X-Control-Token":controlToken},body:JSON.stringify({device,state})});const data=await r.json();if(!r.ok)throw Error(data.error||"HTTP "+r.status);tile.classList.toggle("on",state);tile.setAttribute("aria-pressed",String(state));const labels={fan:"fan-state",light:"lamp-state"};$(labels[device]).textContent=state?"Đã xếp lệnh BẬT · chờ ESP32":"Đã xếp lệnh TẮT · chờ ESP32";tile.querySelector(".tile-action").textContent=state?"ĐANG BẬT":"ĐANG TẮT";toast("Đã xếp lệnh vào hàng đợi. Chưa xác nhận trạng thái phần cứng.")}catch(e){toast("Không gửi được lệnh: "+e.message)}finally{tile.classList.remove("busy")}}
 document.querySelectorAll(".device-tile[data-device]").forEach(tile=>{tile.addEventListener("click",()=>sendCommand(tile));tile.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sendCommand(tile)}})});
-$("set-token").addEventListener("click",()=>{const value=prompt("Nhập CONTROL_TOKEN đã cấu hình trong Cloudflare:");if(value!==null){controlToken=value.trim();sessionStorage.setItem("controlToken",controlToken);document.querySelectorAll(".device-tile[data-device]").forEach(b=>b.setAttribute("aria-disabled",String(!controlToken)));toast(controlToken?"Đã lưu mã trong phiên này.":"Đã xóa mã điều khiển.")}});
+$("set-token").addEventListener("click",()=>{const value=prompt("Nhập CONTROL_TOKEN đã cấu hình trong Cloudflare:");if(value!==null){controlToken=value.trim();sessionStorage.setItem("controlToken",controlToken);document.querySelectorAll(".device-tile[data-device]").forEach(b=>b.setAttribute("aria-disabled",String(!controlToken)));toast(controlToken?"Đã lưu mã trong phiên này.":"Đã xóa mã điều khiển.");if(document.body.dataset.page==="schedules")loadSchedules()}});
 $("refresh").addEventListener("click",refresh);
 const pageInfo={
  devices:["Điều khiển thiết bị","Chạm công tắc để điều khiển thiết bị trong nhà."],
@@ -478,7 +489,7 @@ window.addEventListener("smart-home-ai-actions",event=>{
  const actions=Array.isArray(event.detail)?event.detail.slice(0,6):[];
  for(const action of actions){
   if(!action||typeof action!=="object")continue;
-  if(action.type==="navigate_page"&&["devices","sensors","activity","settings"].includes(action.page)){
+  if(action.type==="navigate_page"&&["devices","sensors","activity","schedules","settings"].includes(action.page)){
    showPage(action.page);
   }else if(action.type==="refresh_data"){
    refresh();
