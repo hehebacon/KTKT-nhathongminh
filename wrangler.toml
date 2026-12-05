@@ -5,4 +5,4 @@ compatibility_date = "2026-12-05"
 [[d1_databases]]
 binding = "DB"
 database_name = "nha-thong-minh-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "0e0f2cde-039f-4a3a-afea-3cb345d2c8b7"
