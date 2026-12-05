@@ -1,7 +1,8 @@
 const MODEL = "@hf/nousresearch/hermes-2-pro-mistral-7b";
 const ALLOWED_DEVICES = ["fan", "light"];
-const MAX_AGENT_ROUNDS = 4;
+const AUTO_DEVICES = ["fan", "light"]; // Explicitly low-risk devices that may be auto-controlled by policyconst MAX_AGENT_ROUNDS = 4;
 const MAX_TOOL_CALLS = 6;
+const AUTO_CONTROL_ENABLED = true; // User-configurable policy; only allowlisted devices can use it
 
 function json(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" } });
@@ -58,7 +59,7 @@ const SYSTEM_PROMPT = [
   "Bạn là Smart Home Agent, trợ lý quản gia AI cho hệ thống Nhà Thông Minh. Trả lời tiếng Việt tự nhiên, chủ động, dễ hiểu.",
   "Bạn có thể tự chọn và gọi nhiều công cụ đọc dữ liệu trong cùng một lượt. Khi người dùng hỏi tình trạng nhà, hãy gọi get_home_status; khi cần đánh giá xu hướng hãy gọi get_sensor_history; khi hỏi lệnh thiết bị hãy gọi get_command_status. Không hỏi người dùng cung cấp dữ liệu đã có trong hệ thống.",
   "Hãy phân tích dữ liệu thực tế, chú ý thời điểm cập nhật và cảnh báo dữ liệu cũ/thiếu. Phân biệt dữ liệu cảm biến, lệnh đã xếp hàng, lệnh ESP32 đã lấy và trạng thái phần cứng thực tế. Không được tuyên bố thiết bị đang bật/tắt nếu chưa có cảm biến phản hồi trạng thái thiết bị.",
-  "Có thể gọi set_device để đề xuất bật/tắt quạt hoặc đèn. Backend sẽ yêu cầu người dùng xác nhận; tuyệt đối không tự thực thi hành động ghi. Nếu người dùng chưa yêu cầu điều khiển rõ ràng, chỉ tư vấn.",
+  "Có thể gọi set_device để bật/tắt quạt hoặc đèn. Với fan/light trong allowlist và AUTO_CONTROL_ENABLED, có thể tự thực hiện khi ý định người dùng rõ ràng hoặc họ yêu cầu tự động xử lý; nói rõ hành động đã làm. Nếu ý định mơ hồ, hỏi lại một câu thân thiện. Không cần xin xác nhận cho mọi thao tác nhẹ đã được cấp quyền.",
   "Không được điều khiển cửa/khóa, van gas, máy bơm, thiết bị nhiệt, thiết bị điện công suất lớn hoặc GPIO tùy ý. Không được đưa ra hướng dẫn vô hiệu hóa bảo vệ an toàn. Khi phát hiện dấu hiệu gas bất thường, khuyên mọi người tránh nguồn lửa/công tắc điện và liên hệ người lớn/dịch vụ khẩn cấp phù hợp; không tự vận hành van.",
   "Không bịa dữ liệu. Nếu không có dữ liệu hoặc dữ liệu quá cũ, nói rõ giới hạn. Token, API key và thông tin xác thực là bí mật; không yêu cầu người dùng gửi chúng trong hội thoại."
 ].join("\n");
@@ -135,8 +136,12 @@ export async function onRequest({ request, env }) {
         if (name === "set_device") {
           if (!ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") throw new Error("DEVICE_NOT_ALLOWED");
           const label = args.device === "fan" ? "quạt" : "đèn";
-          pendingAction = { device: args.device, state: args.state, label };
-          output = { requires_confirmation: true, proposed_action: (args.state ? "BẬT " : "TẮT ") + label, note: "Chưa thực hiện. Cần người dùng xác nhận." };
+          if (AUTO_CONTROL_ENABLED && AUTO_DEVICES.includes(args.device)) {
+            output = { executed: true, action: await enqueueDeviceCommand(env, args.device, args.state), note: "Lệnh đã được xếp hàng. Chưa có xác nhận trạng thái vật lý từ ESP32." };
+          } else {
+            pendingAction = { device: args.device, state: args.state, label };
+            output = { requires_confirmation: true, proposed_action: (args.state ? "BẬT " : "TẮT ") + label, note: "Chưa thực hiện. Cần người dùng xác nhận." };
+          }
         } else {
           output = await runReadTool(env, name, args);
         }
