@@ -36,7 +36,7 @@ export async function onRequest({ request, env }) {
   if (!ALLOWED_DEVICES.includes(body.device) || typeof body.state !== "boolean") return json({ error: "DEVICE_NOT_ALLOWED" }, 400);
   const timestamp = Date.parse(body.run_at);
   const now = Date.now();
-  if (typeof body.run_at !== "string" || !/(Z|[+-]\\d{2}:\\d{2})$/i.test(body.run_at) || !Number.isFinite(timestamp)) return json({ error: "INVALID_RUN_AT" }, 400);
+  if (typeof body.run_at !== "string" || !/(Z|[+-]\d{2}:\\d{2})$/i.test(body.run_at) || !Number.isFinite(timestamp)) return json({ error: "INVALID_RUN_AT" }, 400);
   if (timestamp < now + 30000) return json({ error: "SCHEDULE_TOO_SOON" }, 400);
   if (timestamp > now + 30 * 24 * 60 * 60 * 1000) return json({ error: "SCHEDULE_TOO_FAR" }, 400);
   const repeat = body.repeat === "daily" ? "daily" : body.repeat === "none" || body.repeat == null ? "none" : null;
