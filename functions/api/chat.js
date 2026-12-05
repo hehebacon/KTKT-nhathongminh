@@ -1,6 +1,7 @@
 const MODEL = "@hf/nousresearch/hermes-2-pro-mistral-7b";
 const ALLOWED_DEVICES = ["fan", "light"];
-const AUTO_DEVICES = ["fan", "light"]; // Explicitly low-risk devices that may be auto-controlled by policyconst MAX_AGENT_ROUNDS = 4;
+const AUTO_DEVICES = ["fan", "light"]; // Explicitly low-risk devices that may be auto-controlled by policy
+const MAX_AGENT_ROUNDS = 4;
 const MAX_TOOL_CALLS = 6;
 const AUTO_CONTROL_ENABLED = true; // User-configurable policy; only allowlisted devices can use it
 
@@ -52,14 +53,19 @@ const tools = [
   { name: "get_home_status", description: "Đọc tình trạng tổng quan ngôi nhà: dữ liệu cảm biến mới nhất, độ mới dữ liệu và các lệnh gần đây. Dùng khi người dùng hỏi nhà đang thế nào, kiểm tra toàn bộ nhà hoặc cần ngữ cảnh trước khi tư vấn.", parameters: { type: "object", properties: {}, required: [] } },
   { name: "get_sensor_history", description: "Đọc lịch sử cảm biến gần đây để phân tích xu hướng nhiệt độ, độ ẩm, ánh sáng, gas và chuyển động. limit tối đa 20.", parameters: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 20 } }, required: [] } },
   { name: "get_command_status", description: "Đọc hàng đợi và lịch sử lệnh điều khiển để biết lệnh đang chờ hay ESP32 đã lấy lệnh.", parameters: { type: "object", properties: {}, required: [] } },
-  { name: "set_device", description: "Đề xuất bật hoặc tắt thiết bị demo có rủi ro thấp. Chỉ hỗ trợ fan và light. Công cụ này KHÔNG thực thi ngay; nó tạo yêu cầu chờ người dùng xác nhận.", parameters: { type: "object", properties: { device: { type: "string", enum: ["fan", "light"] }, state: { type: "boolean" } }, required: ["device", "state"] } }
+  { name: "set_device", description: "Bật hoặc tắt thiết bị demo rủi ro thấp. Chỉ hỗ trợ quạt (fan) và đèn (light); lệnh được đưa vào hàng đợi ESP32, không đồng nghĩa phần cứng đã thực thi.", parameters: { type: "object", properties: { device: { type: "string", enum: ["fan", "light"] }, state: { type: "boolean" } }, required: ["device", "state"] } },
+  { name: "navigate_page", description: "Chuyển trang giao diện theo yêu cầu người dùng. Chỉ hỗ trợ devices, sensors, activity, settings.", parameters: { type: "object", properties: { page: { type: "string", enum: ["devices", "sensors", "activity", "settings"] } }, required: ["page"] } },
+  { name: "refresh_data", description: "Yêu cầu giao diện tải lại dữ liệu cảm biến mới nhất.", parameters: { type: "object", properties: {}, required: [] } },
+  { name: "get_ui_state", description: "Đọc trạng thái giao diện hiện tại do trình duyệt gửi lên, gồm trang đang mở và trạng thái giọng đọc AI.", parameters: { type: "object", properties: {}, required: [] } },
+  { name: "set_voice_output", description: "Bật hoặc tắt chức năng đọc câu trả lời bằng giọng nói của AI.", parameters: { type: "object", properties: { enabled: { type: "boolean" } }, required: ["enabled"] } }
 ];
 
 const SYSTEM_PROMPT = [
   "Bạn là Smart Home Agent, trợ lý quản gia AI cho hệ thống Nhà Thông Minh. Trả lời tiếng Việt tự nhiên, chủ động, dễ hiểu.",
   "Bạn có thể tự chọn và gọi nhiều công cụ đọc dữ liệu trong cùng một lượt. Khi người dùng hỏi tình trạng nhà, hãy gọi get_home_status; khi cần đánh giá xu hướng hãy gọi get_sensor_history; khi hỏi lệnh thiết bị hãy gọi get_command_status. Không hỏi người dùng cung cấp dữ liệu đã có trong hệ thống.",
   "Hãy phân tích dữ liệu thực tế, chú ý thời điểm cập nhật và cảnh báo dữ liệu cũ/thiếu. Phân biệt dữ liệu cảm biến, lệnh đã xếp hàng, lệnh ESP32 đã lấy và trạng thái phần cứng thực tế. Không được tuyên bố thiết bị đang bật/tắt nếu chưa có cảm biến phản hồi trạng thái thiết bị.",
-  "Có thể gọi set_device để bật/tắt quạt hoặc đèn. Với fan/light trong allowlist và AUTO_CONTROL_ENABLED, có thể tự thực hiện khi ý định người dùng rõ ràng hoặc họ yêu cầu tự động xử lý; nói rõ hành động đã làm. Nếu ý định mơ hồ, hỏi lại một câu thân thiện. Không cần xin xác nhận cho mọi thao tác nhẹ đã được cấp quyền.",
+  "Bạn có thể thao tác giao diện qua công cụ: navigate_page để chuyển trang, refresh_data để làm mới cảm biến, get_ui_state để đọc trang hiện tại và set_voice_output để bật/tắt giọng đọc. Chỉ gọi khi người dùng yêu cầu hoặc thao tác đó hữu ích rõ ràng.",
+  "Có thể gọi set_device để bật/tắt quạt hoặc đèn. Với fan/light trong allowlist và AUTO_CONTROL_ENABLED, có thể tự xếp lệnh khi ý định người dùng rõ ràng; nói chính xác lệnh đã được xếp hàng, không được nói phần cứng đã bật/tắt nếu chưa có phản hồi ESP32. Nếu ý định mơ hồ, hỏi lại một câu thân thiện.",
   "Không được điều khiển cửa/khóa, van gas, máy bơm, thiết bị nhiệt, thiết bị điện công suất lớn hoặc GPIO tùy ý. Không được đưa ra hướng dẫn vô hiệu hóa bảo vệ an toàn. Khi phát hiện dấu hiệu gas bất thường, khuyên mọi người tránh nguồn lửa/công tắc điện và liên hệ người lớn/dịch vụ khẩn cấp phù hợp; không tự vận hành van.",
   "Không bịa dữ liệu. Nếu không có dữ liệu hoặc dữ liệu quá cũ, nói rõ giới hạn. Token, API key và thông tin xác thực là bí mật; không yêu cầu người dùng gửi chúng trong hội thoại."
 ].join("\n");
@@ -74,10 +80,11 @@ function toolName(call) { return call?.name || call?.function?.name || ""; }
 function toolCallId(call, index) { return call?.id || ("agent-tool-" + index); }
 function assistantToolMessage(calls, content) { return { role: "assistant", content: content || "", tool_calls: calls }; }
 
-async function runReadTool(env, name, args) {
+async function runReadTool(env, name, args, uiState) {
   if (name === "get_home_status") return await getHomeStatus(env);
   if (name === "get_sensor_history") return await getSensorHistory(env, args.limit);
   if (name === "get_command_status") return await getCommandStatus(env);
+  if (name === "get_ui_state") return uiState;
   throw new Error("TOOL_NOT_ALLOWED");
 }
 
@@ -106,9 +113,15 @@ export async function onRequest({ request, env }) {
   if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "INVALID_MESSAGES" }, 400);
   if (messages.reduce((n, m) => n + m.content.length, 0) > 5000) return json({ error: "MESSAGE_LIMIT_EXCEEDED" }, 413);
 
+  const rawUiState = body.uiState && typeof body.uiState === "object" ? body.uiState : {};
+  const uiState = {
+    currentPage: ["devices", "sensors", "activity", "settings"].includes(rawUiState.currentPage) ? rawUiState.currentPage : "unknown",
+    voiceOutputEnabled: typeof rawUiState.voiceOutputEnabled === "boolean" ? rawUiState.voiceOutputEnabled : null
+  };
   const agentMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
   let totalCalls = 0;
   let pendingAction = null;
+  const uiActions = [];
   for (let round = 0; round < MAX_AGENT_ROUNDS; round++) {
     let result;
     try { result = await env.AI.run(MODEL, { messages: agentMessages, tools, tool_choice: "auto", max_tokens: 500 }); }
@@ -116,7 +129,7 @@ export async function onRequest({ request, env }) {
 
     const calls = Array.isArray(result?.tool_calls) ? result.tool_calls : (Array.isArray(result?.choices?.[0]?.message?.tool_calls) ? result.choices[0].message.tool_calls : []);
     const answer = result?.response || result?.result || result?.output_text || result?.choices?.[0]?.message?.content || "";
-    if (!calls.length) return json({ reply: String(answer || "Mình chưa tạo được câu trả lời. Bro thử hỏi lại nhé.").slice(0, 2500), pendingAction, agent: true, rounds: round + 1, toolsUsed: totalCalls });
+    if (!calls.length) return json({ reply: String(answer || "Mình chưa tạo được câu trả lời. Bro thử hỏi lại nhé.").slice(0, 2500), pendingAction, uiActions, agent: true, rounds: round + 1, toolsUsed: totalCalls });
     totalCalls += calls.length;
     if (totalCalls > MAX_TOOL_CALLS) return json({ reply: "Mình đã chạm giới hạn số lần truy vấn trong một lượt. Bro chia nhỏ yêu cầu giúp mình nhé.", agent: true, toolsUsed: totalCalls });
 
@@ -137,13 +150,27 @@ export async function onRequest({ request, env }) {
           if (!ALLOWED_DEVICES.includes(args.device) || typeof args.state !== "boolean") throw new Error("DEVICE_NOT_ALLOWED");
           const label = args.device === "fan" ? "quạt" : "đèn";
           if (AUTO_CONTROL_ENABLED && AUTO_DEVICES.includes(args.device)) {
-            output = { executed: true, action: await enqueueDeviceCommand(env, args.device, args.state), note: "Lệnh đã được xếp hàng. Chưa có xác nhận trạng thái vật lý từ ESP32." };
+            const queued = await enqueueDeviceCommand(env, args.device, args.state);
+            uiActions.push({ type: "device_state", device: args.device, state: args.state, commandId: queued.command_id });
+            output = { queued, note: "Lệnh đã được xếp hàng. Chưa có xác nhận trạng thái vật lý từ ESP32." };
           } else {
             pendingAction = { device: args.device, state: args.state, label };
             output = { requires_confirmation: true, proposed_action: (args.state ? "BẬT " : "TẮT ") + label, note: "Chưa thực hiện. Cần người dùng xác nhận." };
           }
+        } else if (name === "navigate_page") {
+          const pages = ["devices", "sensors", "activity", "settings"];
+          if (!pages.includes(args.page)) throw new Error("PAGE_NOT_ALLOWED");
+          uiActions.push({ type: "navigate_page", page: args.page });
+          output = { ok: true, page: args.page, note: "Đã gửi yêu cầu chuyển trang cho giao diện." };
+        } else if (name === "refresh_data") {
+          uiActions.push({ type: "refresh_data" });
+          output = { ok: true, note: "Đã gửi yêu cầu làm mới dữ liệu cho giao diện." };
+        } else if (name === "set_voice_output") {
+          if (typeof args.enabled !== "boolean") throw new Error("INVALID_ARGUMENTS");
+          uiActions.push({ type: "voice_output", enabled: args.enabled });
+          output = { ok: true, enabled: args.enabled };
         } else {
-          output = await runReadTool(env, name, args);
+          output = await runReadTool(env, name, args, uiState);
         }
       } catch (error) { output = { error: String(error?.message || error) }; }
       agentMessages.push({ role: "tool", tool_call_id: toolCallId(call, i), name, content: JSON.stringify(output) });
