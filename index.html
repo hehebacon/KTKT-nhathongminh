@@ -490,13 +490,9 @@ window.addEventListener("smart-home-ai-actions",event=>{
    const label=action.device==="fan"?"fan-state":"lamp-state";
    $(label).textContent=action.state?"Đã xếp lệnh BẬT · chờ ESP32":"Đã xếp lệnh TẮT · chờ ESP32";
    tile.querySelector(".tile-action").textContent=action.state?"ĐANG BẬT":"ĐANG TẮT";
-  }else if(action.type==="voice_output"&&typeof action.enabled==="boolean"){
-   window.dispatchEvent(new CustomEvent("smart-home-voice-output",{detail:action.enabled}));
+  }
   }else if(action.type==="voice_rate"&&typeof action.rate==="number"&&action.rate>=0.7&&action.rate<=1.3){
    window.dispatchEvent(new CustomEvent("smart-home-voice-rate",{detail:action.rate}));
-  }
-  else if(action.type==="elder_mode"&&typeof action.enabled==="boolean"){
-   window.dispatchEvent(new CustomEvent("smart-home-elder-mode",{detail:action.enabled}));
   }
  }
 });
