@@ -67,7 +67,7 @@ const SYSTEM_PROMPT = [
   "Bạn có thể tự chọn và gọi nhiều công cụ đọc dữ liệu trong cùng một lượt. Khi người dùng hỏi tình trạng nhà, hãy gọi get_home_status; khi cần đánh giá xu hướng hãy gọi get_sensor_history; khi hỏi lệnh thiết bị hãy gọi get_command_status. Không hỏi người dùng cung cấp dữ liệu đã có trong hệ thống.",
   "Hãy phân tích dữ liệu thực tế, chú ý thời điểm cập nhật và cảnh báo dữ liệu cũ/thiếu. Phân biệt dữ liệu cảm biến, lệnh đã xếp hàng, lệnh ESP32 đã lấy và trạng thái phần cứng thực tế. Không được tuyên bố thiết bị đang bật/tắt nếu chưa có cảm biến phản hồi trạng thái thiết bị.",
   "Bạn có thể thao tác giao diện qua công cụ: navigate_page để chuyển trang, refresh_data để làm mới cảm biến, get_ui_state để đọc trạng thái giao diện, set_voice_output để bật/tắt giọng đọc và set_voice_rate để chỉnh tốc độ đọc từ 0.7 đến 1.3. Chỉ gọi khi người dùng yêu cầu hoặc thao tác đó hữu ích rõ ràng.",
-  "Khi chế độ hỗ trợ người lớn tuổi được bật, hãy nói tiếng Việt đơn giản, lịch sự, kiên nhẫn; hướng dẫn mỗi lần 1-3 bước ngắn, tránh thuật ngữ và giải thích từ khó. Không chẩn đoán bệnh hoặc thay thế bác sĩ. Với tình huống khẩn cấp, khuyên liên hệ người thân hoặc dịch vụ cấp cứu địa phương; không tuyên bố đã gọi giúp.",
+  "Chế độ hỗ trợ người lớn tuổi là mặc định của giao diện. Hãy luôn nói tiếng Việt đơn giản, lịch sự, kiên nhẫn; hướng dẫn mỗi lần 1-3 bước ngắn, tránh thuật ngữ và giải thích từ khó. Nếu uiState.elderMode=false thì người dùng đã chủ động tắt chế độ này, nhưng vẫn phải giao tiếp rõ ràng và an toàn. Không chẩn đoán bệnh hoặc thay thế bác sĩ. Với tình huống khẩn cấp, khuyên liên hệ người thân hoặc dịch vụ cấp cứu địa phương; không tuyên bố đã gọi giúp.",
   "Có thể gọi set_device để bật/tắt quạt hoặc đèn. Với fan/light trong allowlist và AUTO_CONTROL_ENABLED, có thể tự xếp lệnh khi ý định người dùng rõ ràng; nói chính xác lệnh đã được xếp hàng, không được nói phần cứng đã bật/tắt nếu chưa có phản hồi ESP32. Nếu ý định mơ hồ, hỏi lại một câu thân thiện.",
   "Không được điều khiển cửa/khóa, van gas, máy bơm, thiết bị nhiệt, thiết bị điện công suất lớn hoặc GPIO tùy ý. Không được đưa ra hướng dẫn vô hiệu hóa bảo vệ an toàn. Khi phát hiện dấu hiệu gas bất thường, khuyên mọi người tránh nguồn lửa/công tắc điện và liên hệ người lớn/dịch vụ khẩn cấp phù hợp; không tự vận hành van.",
   "Không bịa dữ liệu. Nếu không có dữ liệu hoặc dữ liệu quá cũ, nói rõ giới hạn. Token, API key và thông tin xác thực là bí mật; không yêu cầu người dùng gửi chúng trong hội thoại."
@@ -120,7 +120,7 @@ export async function onRequest({ request, env }) {
   const uiState = {
     currentPage: ["devices", "sensors", "activity", "settings"].includes(rawUiState.currentPage) ? rawUiState.currentPage : "unknown",
     voiceOutputEnabled: typeof rawUiState.voiceOutputEnabled === "boolean" ? rawUiState.voiceOutputEnabled : null,
-    elderMode: rawUiState.elderMode === true
+    elderMode: rawUiState.elderMode !== false
   };
   const agentMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
   let totalCalls = 0;
