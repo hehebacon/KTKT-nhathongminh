@@ -1,0 +1,11 @@
+name = "nha-thong-minh-scheduler"
+main = "worker.js"
+compatibility_date = "2026-12-05"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nha-thong-minh-db"
+database_id = "0e0f2cde-039f-4a3a-afea-3cb345d2c8b7"
