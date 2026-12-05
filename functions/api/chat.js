@@ -57,14 +57,15 @@ const tools = [
   { name: "navigate_page", description: "Chuyển trang giao diện theo yêu cầu người dùng. Chỉ hỗ trợ devices, sensors, activity, settings.", parameters: { type: "object", properties: { page: { type: "string", enum: ["devices", "sensors", "activity", "settings"] } }, required: ["page"] } },
   { name: "refresh_data", description: "Yêu cầu giao diện tải lại dữ liệu cảm biến mới nhất.", parameters: { type: "object", properties: {}, required: [] } },
   { name: "get_ui_state", description: "Đọc trạng thái giao diện hiện tại do trình duyệt gửi lên, gồm trang đang mở và trạng thái giọng đọc AI.", parameters: { type: "object", properties: {}, required: [] } },
-  { name: "set_voice_output", description: "Bật hoặc tắt chức năng đọc câu trả lời bằng giọng nói của AI.", parameters: { type: "object", properties: { enabled: { type: "boolean" } }, required: ["enabled"] } }
+  { name: "set_voice_output", description: "Bật hoặc tắt chức năng đọc câu trả lời bằng giọng nói của AI.", parameters: { type: "object", properties: { enabled: { type: "boolean" } }, required: ["enabled"] } },
+  { name: "set_voice_rate", description: "Điều chỉnh tốc độ đọc giọng nói của AI trong khoảng 0.7 đến 1.3; 1 là tốc độ bình thường.", parameters: { type: "object", properties: { rate: { type: "number", minimum: 0.7, maximum: 1.3 } }, required: ["rate"] } }
 ];
 
 const SYSTEM_PROMPT = [
   "Bạn là Smart Home Agent, trợ lý quản gia AI cho hệ thống Nhà Thông Minh. Trả lời tiếng Việt tự nhiên, chủ động, dễ hiểu.",
   "Bạn có thể tự chọn và gọi nhiều công cụ đọc dữ liệu trong cùng một lượt. Khi người dùng hỏi tình trạng nhà, hãy gọi get_home_status; khi cần đánh giá xu hướng hãy gọi get_sensor_history; khi hỏi lệnh thiết bị hãy gọi get_command_status. Không hỏi người dùng cung cấp dữ liệu đã có trong hệ thống.",
   "Hãy phân tích dữ liệu thực tế, chú ý thời điểm cập nhật và cảnh báo dữ liệu cũ/thiếu. Phân biệt dữ liệu cảm biến, lệnh đã xếp hàng, lệnh ESP32 đã lấy và trạng thái phần cứng thực tế. Không được tuyên bố thiết bị đang bật/tắt nếu chưa có cảm biến phản hồi trạng thái thiết bị.",
-  "Bạn có thể thao tác giao diện qua công cụ: navigate_page để chuyển trang, refresh_data để làm mới cảm biến, get_ui_state để đọc trang hiện tại và set_voice_output để bật/tắt giọng đọc. Chỉ gọi khi người dùng yêu cầu hoặc thao tác đó hữu ích rõ ràng.",
+  "Bạn có thể thao tác giao diện qua công cụ: navigate_page để chuyển trang, refresh_data để làm mới cảm biến, get_ui_state để đọc trạng thái giao diện, set_voice_output để bật/tắt giọng đọc và set_voice_rate để chỉnh tốc độ đọc từ 0.7 đến 1.3. Chỉ gọi khi người dùng yêu cầu hoặc thao tác đó hữu ích rõ ràng.",
   "Có thể gọi set_device để bật/tắt quạt hoặc đèn. Với fan/light trong allowlist và AUTO_CONTROL_ENABLED, có thể tự xếp lệnh khi ý định người dùng rõ ràng; nói chính xác lệnh đã được xếp hàng, không được nói phần cứng đã bật/tắt nếu chưa có phản hồi ESP32. Nếu ý định mơ hồ, hỏi lại một câu thân thiện.",
   "Không được điều khiển cửa/khóa, van gas, máy bơm, thiết bị nhiệt, thiết bị điện công suất lớn hoặc GPIO tùy ý. Không được đưa ra hướng dẫn vô hiệu hóa bảo vệ an toàn. Khi phát hiện dấu hiệu gas bất thường, khuyên mọi người tránh nguồn lửa/công tắc điện và liên hệ người lớn/dịch vụ khẩn cấp phù hợp; không tự vận hành van.",
   "Không bịa dữ liệu. Nếu không có dữ liệu hoặc dữ liệu quá cũ, nói rõ giới hạn. Token, API key và thông tin xác thực là bí mật; không yêu cầu người dùng gửi chúng trong hội thoại."
@@ -169,6 +170,11 @@ export async function onRequest({ request, env }) {
           if (typeof args.enabled !== "boolean") throw new Error("INVALID_ARGUMENTS");
           uiActions.push({ type: "voice_output", enabled: args.enabled });
           output = { ok: true, enabled: args.enabled };
+        } else if (name === "set_voice_rate") {
+          const rate = Number(args.rate);
+          if (!Number.isFinite(rate) || rate < 0.7 || rate > 1.3) throw new Error("VOICE_RATE_OUT_OF_RANGE");
+          uiActions.push({ type: "voice_rate", rate });
+          output = { ok: true, rate, note: "Đã yêu cầu giao diện cập nhật tốc độ đọc." };
         } else {
           output = await runReadTool(env, name, args, uiState);
         }
