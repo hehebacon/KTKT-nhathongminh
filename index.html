@@ -221,7 +221,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
 }
 </style>
 </head>
-<body data-page="devices">
+<body class="elder-mode" data-page="devices">
 <div class="layout">
 <aside class="side">
   <div class="brand"><div class="logo">⌂</div><span>NHÀ THÔNG MINH</span></div>
@@ -260,7 +260,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
   <div id="ai-chat-messages" class="ai-chat-messages"><div class="ai-msg assistant">Xin chào! Mình là trợ lý AI quản gia. Mình có thể tự kiểm tra dữ liệu cảm biến, phân tích tình trạng ngôi nhà, xem lịch sử lệnh và đề xuất điều khiển thiết bị an toàn.</div></div>
   <form id="ai-chat-form" class="ai-chat-form"><input id="ai-chat-input" maxlength="600" autocomplete="off" placeholder="Ví dụ: Kiểm tra toàn bộ tình trạng nhà..." aria-label="Tin nhắn cho AI"><button type="submit">Gửi</button></form>
   <div class="ai-voice-tools">
-    <button id="ai-elder-mode" class="elder-mode-button" type="button" aria-pressed="false">♿ Chế độ dễ dùng: Tắt</button>
+    <button id="ai-elder-mode" class="elder-mode-button" type="button" aria-pressed="true">♿ Chế độ dễ dùng: Bật</button>
     <button id="ai-voice-toggle" class="ai-mic-button" type="button" aria-label="Bắt đầu nói với AI" title="Nói với AI"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg><span>Nói</span></button>
     <button id="ai-voice-stop" class="ai-voice-btn secondary" type="button" disabled>Dừng nghe</button>
     <button id="ai-tts-toggle" class="ai-voice-btn secondary" type="button" aria-pressed="true">🔊 Giọng AI: Bật</button>
@@ -352,7 +352,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
  const ttsButton=document.getElementById("ai-tts-toggle");
  const voiceSelect=document.getElementById("ai-voice-select");
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- let recognition=null, listening=false, ttsEnabled=true, ttsRate=0.96, availableVoices=[];
+ let recognition=null, listening=false, ttsEnabled=true, ttsRate=0.85, availableVoices=[];
  const setVoiceStatus=(message,isListening=false)=>{voiceStatus.textContent=message;voiceStatus.classList.toggle("listening",isListening)};
  function refreshVoices(){
    if(!("speechSynthesis" in window)){voiceSelect.innerHTML='<option value="">Không hỗ trợ TTS</option>';return}
@@ -393,6 +393,8 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
    if(enabled){ttsEnabled=true;ttsRate=0.85;ttsButton.textContent="🔊 Giọng AI: Bật";ttsButton.setAttribute("aria-pressed","true");setVoiceStatus("Đã bật chế độ hỗ trợ người lớn tuổi. Giọng đọc chậm hơn.");}
    else setVoiceStatus("Đã tắt chế độ hỗ trợ người lớn tuổi.");
  });
+ // Elder-friendly mode is the default for every visitor; the control remains available for optional opt-out.
+ window.dispatchEvent(new CustomEvent("smart-home-elder-mode",{detail:true}));
  document.getElementById("ai-elder-mode").addEventListener("click",()=>window.dispatchEvent(new CustomEvent("smart-home-elder-mode",{detail:!document.body.classList.contains("elder-mode")})));
  window.addEventListener("smart-home-voice-rate",event=>{
    const rate=Number(event.detail);
