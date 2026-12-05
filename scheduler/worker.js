@@ -21,13 +21,13 @@ async function runDueSchedules(env) {
       while (next <= now.getTime()) next += 24 * 60 * 60 * 1000;
       const nextRun = new Date(next).toISOString();
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO commands (device, state, created_at, status) VALUES (?, ?, ?, 'pending')").bind(schedule.device, schedule.state, commandTime),
-        env.DB.prepare("UPDATE schedules SET run_at = ?, last_triggered_at = ?, last_command_id = (SELECT MAX(id) FROM commands) WHERE id = ? AND status = 'active'").bind(nextRun, commandTime, schedule.id)
+        env.DB.prepare("INSERT INTO commands (device, state, created_at, status) SELECT device, state, ?, 'pending' FROM schedules WHERE id = ? AND status = 'active' AND run_at <= ?").bind(commandTime, schedule.id, nowIso),
+        env.DB.prepare("UPDATE schedules SET run_at = ?, last_triggered_at = ?, last_command_id = (SELECT MAX(id) FROM commands) WHERE id = ? AND status = 'active' AND run_at <= ?").bind(nextRun, commandTime, schedule.id, nowIso)
       ]);
     } else {
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO commands (device, state, created_at, status) VALUES (?, ?, ?, 'pending')").bind(schedule.device, schedule.state, commandTime),
-        env.DB.prepare("UPDATE schedules SET status = 'completed', last_triggered_at = ?, last_command_id = (SELECT MAX(id) FROM commands) WHERE id = ? AND status = 'active'").bind(commandTime, schedule.id)
+        env.DB.prepare("INSERT INTO commands (device, state, created_at, status) SELECT device, state, ?, 'pending' FROM schedules WHERE id = ? AND status = 'active' AND run_at <= ?").bind(commandTime, schedule.id, nowIso),
+        env.DB.prepare("UPDATE schedules SET status = 'completed', last_triggered_at = ?, last_command_id = (SELECT MAX(id) FROM commands) WHERE id = ? AND status = 'active' AND run_at <= ?").bind(commandTime, schedule.id, nowIso)
       ]);
     }
   }
