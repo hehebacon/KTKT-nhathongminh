@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101b2d">
-<title>Nhà Thông Minh | Dashboard</title>
+<title>Nhà Thông Minh | Điều khiển</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111d30;--panel2:#16243a;--line:#26364d;--text:#e8f0fa;--muted:#91a2b8;--green:#39d6a0;--blue:#64b5f6;--orange:#ffbd69;--red:#ff6b75}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#162b43 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -106,19 +106,56 @@ button:focus-visible,.btn:focus-visible{outline:2px solid var(--green);outline-o
 .ai-voice-btn:not(:disabled):hover,.ai-chat-form button:hover,.ai-confirm button:hover{filter:brightness(1.18);transform:translateY(-1px)}
 button:disabled,.btn:disabled{transform:none;filter:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Control-first home interface */
+.main{display:flex;flex-direction:column}
+.top{order:1;margin-bottom:20px}
+.statusbar{order:2;margin-bottom:16px;background:linear-gradient(110deg,#132b3b,#111d30);border-color:#2d4b5c}
+.section-grid{display:contents}
+#devices-panel{order:3;margin:0 0 16px;padding:clamp(18px,3vw,28px);border-color:#31516b;background:linear-gradient(145deg,#172b40,#101b2d)}
+#devices-panel .section-title{font-size:19px;margin-bottom:20px}
+#devices-panel .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#devices-panel .control{min-height:112px;padding:18px;border-radius:16px;background:linear-gradient(145deg,#1b3047,#142338);border-color:#30465e;gap:15px}
+#devices-panel .control .ico{width:52px;height:52px;border-radius:15px;font-size:24px;background:#234454;box-shadow:inset 0 0 20px #39d6a012}
+#devices-panel .control-info b{font-size:16px}
+#devices-panel .control-info small{display:block;margin-top:4px;font-size:12px}
+#devices-panel .switch{width:58px;height:32px;background:#40516a}
+#devices-panel .switch:after{width:24px;height:24px;top:4px;left:4px}
+#devices-panel .switch.on:after{transform:translateX(26px)}
+#devices-panel .switch.on{background:#169e78}
+#devices-panel .notice{margin-bottom:0}
+#sensors-panel{order:4;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}
+#sensors-panel:before{content:"TÌNH TRẠNG CẢM BIẾN";grid-column:1/-1;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1.4px;margin:0 0 1px}
+.section-grid>.card.section:not(#devices-panel){order:5;margin:0 0 16px}
+.bottom-grid{order:6;margin-top:0}
+#settings-panel{order:7}
+@media(max-width:760px){
+ #devices-panel .controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #devices-panel .control{min-height:124px;padding:13px;gap:9px;flex-wrap:wrap}
+ #devices-panel .control .ico{width:42px;height:42px;font-size:20px}
+ #devices-panel .control-info{flex-basis:calc(100% - 58px)}
+ #devices-panel .switch{margin-left:auto}
+ #sensors-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sensors-panel:before{margin-bottom:3px}
+}
+@media(max-width:380px){
+ #devices-panel .control{padding:10px}
+ #devices-panel .control-info b{font-size:14px}
+ #devices-panel .switch{width:52px}
+}
 </style>
 </head>
 <body>
 <div class="layout">
 <aside class="side">
   <div class="brand"><div class="logo">⌂</div><span>NHÀ THÔNG MINH</span></div>
-  <nav class="nav"><button class="active" data-page="overview">⌂ &nbsp; Tổng quan</button><button data-page="devices">▦ &nbsp; Thiết bị</button><button data-page="activity">◷ &nbsp; Hoạt động</button><button data-page="settings">⚙ &nbsp; Cài đặt</button></nav>
+  <nav class="nav"><button class="active" data-page="devices">⌘ &nbsp; Điều khiển</button><button data-page="sensors">◉ &nbsp; Cảm biến</button><button data-page="activity">◷ &nbsp; Hoạt động</button><button data-page="settings">⚙ &nbsp; Cài đặt</button></nav>
   <div class="side-bottom"><span class="dot" id="side-dot"></span><span id="side-status">Đang chờ dữ liệu ESP32</span><br><small>Cloudflare API · D1 Database</small></div>
 </aside>
 <main class="main">
-<header class="top"><div><p class="eyebrow">SMART HOME CONTROL CENTER</p><h1>Xin chào, gia đình 👋</h1><p class="sub">Theo dõi và quản lý trạng thái ngôi nhà.</p></div><div class="top-right"><strong id="clock">--:--:--</strong><span id="date"></span></div></header>
+<header class="top"><div><p class="eyebrow">SMART HOME · CONTROL CENTER</p><h1>Điều khiển ngôi nhà</h1><p class="sub">Mọi thiết bị trong nhà, ngay trong tầm tay.</p></div><div class="top-right"><strong id="clock">--:--:--</strong><span id="date"></span></div></header>
 <div class="statusbar"><div><b id="connection-title">Đang kết nối máy chủ…</b><br><small id="updated">Chưa nhận được dữ liệu cảm biến</small></div><div class="pill"><span class="dot" id="connection-dot"></span><span id="connection-label">Đang kiểm tra</span></div></div>
-<section class="grid" aria-label="Cảm biến">
+<section class="grid" id="sensors-panel" aria-label="Cảm biến">
   <article class="card sensor"><div class="sensor-head">Khí gas <span class="ico">◉</span></div><div class="value" id="gas">--</div><div class="hint" id="gas-hint">Chưa có dữ liệu</div></article>
   <article class="card sensor"><div class="sensor-head">Ánh sáng <span class="ico">☼</span></div><div class="value" id="light">--</div><div class="hint">Cảm biến ánh sáng</div></article>
   <article class="card sensor"><div class="sensor-head">Chuyển động <span class="ico">⌁</span></div><div class="value" id="motion">--</div><div class="hint">Cảm biến PIR</div></article>
@@ -127,7 +164,7 @@ button:disabled,.btn:disabled{transform:none;filter:none}
 </section>
 <section class="section-grid">
 <article class="card section"><h2 class="section-title">Môi trường <span id="sample-time">Chờ cập nhật</span></h2><div class="env"><div class="ring"><div><strong id="ring-humidity">--%</strong><small>Độ ẩm</small></div></div><div class="bars"><div class="barrow"><span>Nhiệt độ</span><div class="track"><div class="fill" id="temp-bar"></div></div><b id="temperature">--</b></div><div class="barrow"><span>Độ ẩm</span><div class="track"><div class="fill" id="humidity-bar"></div></div><b id="humidity-label">--</b></div><div class="barrow"><span>Ánh sáng</span><div class="track"><div class="fill" id="light-bar"></div></div><b id="light-label">--</b></div></div></div></article>
-<article class="card section" id="devices-panel"><h2 class="section-title">Điều khiển thiết bị <span>Gửi lệnh qua Cloudflare</span></h2><div class="controls">
+<article class="card section" id="devices-panel"><h2 class="section-title">Thiết bị trong nhà <span>Chạm để bật / tắt</span></h2><div class="controls">
 <div class="control"><span class="ico">♨</span><div class="control-info"><b>Quạt</b><small id="fan-state">Chưa đồng bộ</small></div><button class="switch" data-device="fan" aria-label="Điều khiển quạt" disabled></button></div>
 <div class="control"><span class="ico">☼</span><div class="control-info"><b>Đèn</b><small id="lamp-state">Chưa đồng bộ</small></div><button class="switch" data-device="light" aria-label="Điều khiển đèn" disabled></button></div>
 <div class="control"><span class="ico">▣</span><div class="control-info"><b>Cửa</b><small id="door-state">Chưa đồng bộ</small></div><button class="switch" data-device="door" aria-label="Điều khiển cửa" disabled></button></div>
@@ -336,7 +373,7 @@ async function sendCommand(button){if(!controlToken){toast("Hãy thiết lập m
 document.querySelectorAll(".switch").forEach(b=>b.addEventListener("click",()=>sendCommand(b)));
 $("set-token").addEventListener("click",()=>{const value=prompt("Nhập CONTROL_TOKEN đã cấu hình trong Cloudflare:");if(value!==null){controlToken=value.trim();sessionStorage.setItem("controlToken",controlToken);document.querySelectorAll(".switch").forEach(b=>b.disabled=!controlToken);toast(controlToken?"Đã lưu mã trong phiên này.":"Đã xóa mã điều khiển.")}});
 $("refresh").addEventListener("click",refresh);
-document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const target={overview:".top",devices:"#devices-panel",activity:"#activity-panel",settings:"#settings-panel"}[b.dataset.page];document.querySelector(target)?.scrollIntoView({behavior:"smooth",block:"start"})}));
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const target={overview:"#devices-panel",devices:"#devices-panel",sensors:"#sensors-panel",activity:"#activity-panel",settings:"#settings-panel"}[b.dataset.page];document.querySelector(target)?.scrollIntoView({behavior:"smooth",block:"start"})}));
 refresh();setInterval(refresh,5000);
 </script>
 </body></html>
