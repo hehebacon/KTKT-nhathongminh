@@ -471,6 +471,29 @@ async function sendCommand(tile){if(!controlToken){toast("Hãy thiết lập mã
 document.querySelectorAll(".device-tile[data-device]").forEach(tile=>{tile.addEventListener("click",()=>sendCommand(tile));tile.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sendCommand(tile)}})});
 $("set-token").addEventListener("click",()=>{const value=prompt("Nhập CONTROL_TOKEN đã cấu hình trong Cloudflare:");if(value!==null){controlToken=value.trim();sessionStorage.setItem("controlToken",controlToken);document.querySelectorAll(".device-tile[data-device]").forEach(b=>b.setAttribute("aria-disabled",String(!controlToken)));toast(controlToken?"Đã lưu mã trong phiên này.":"Đã xóa mã điều khiển.");if(document.body.dataset.page==="schedules")loadSchedules()}});
 $("refresh").addEventListener("click",refresh);
+function formatScheduleTime(value){return new Date(value).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"medium",timeStyle:"short"})}
+async function loadSchedules(){
+ const list=$("schedule-list");if(!controlToken){list.innerHTML='<div class="empty">Hãy thiết lập mã điều khiển trong mục Cài đặt để xem lịch.</div>';return}
+ try{
+  const response=await fetch("/api/schedules",{headers:{"X-Control-Token":controlToken},cache:"no-store"});const data=await response.json();if(!response.ok)throw Error(data.error||response.status);
+  if(!data.schedules.length){list.innerHTML='<div class="empty">Chưa có lịch hẹn đang hoạt động.</div>';return}
+  list.innerHTML=data.schedules.map(s=>{const device=s.device==="fan"?"Quạt":"Đèn";const action=Number(s.state)?"Bật":"Tắt";const repeat=s.repeat==="daily"?" · Lặp mỗi ngày":" · Một lần";return '<article class="schedule-row"><div><b>'+device+' · '+action+'</b><small>'+formatScheduleTime(s.run_at)+repeat+' · Mã #'+s.id+'</small></div><button class="btn" type="button" data-cancel-schedule="'+s.id+'">Hủy lịch</button></article>'}).join("");
+  list.querySelectorAll("[data-cancel-schedule]").forEach(button=>button.addEventListener("click",()=>cancelSchedule(Number(button.dataset.cancelSchedule),button)));
+ }catch(error){list.innerHTML='<div class="empty">Không tải được lịch: '+error.message+'</div>'}
+}
+async function cancelSchedule(id,button){
+ if(!controlToken)return;button.disabled=true;
+ try{const response=await fetch("/api/schedules",{method:"DELETE",headers:{"Content-Type":"application/json","X-Control-Token":controlToken},body:JSON.stringify({id})});const data=await response.json();if(!response.ok)throw Error(data.error||response.status);toast(data.ok?"Đã hủy lịch #"+id:"Lịch này không còn hoạt động.");loadSchedules()}catch(error){toast("Không hủy được lịch: "+error.message);button.disabled=false}
+}
+const scheduleInput=$("schedule-time");
+function updateScheduleMin(){const min=new Date(Date.now()+60000);scheduleInput.min=new Date(min.getTime()-min.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+updateScheduleMin();
+$("schedule-form").addEventListener("submit",async event=>{
+ event.preventDefault();if(!controlToken){toast("Hãy thiết lập mã điều khiển trước.");return}
+ const localValue=scheduleInput.value;if(!localValue){toast("Hãy chọn thời điểm hẹn.");return}
+ const runAt=new Date(localValue).toISOString();const submit=$("schedule-form").querySelector("button[type=submit]");submit.disabled=true;
+ try{const response=await fetch("/api/schedules",{method:"POST",headers:{"Content-Type":"application/json","X-Control-Token":controlToken},body:JSON.stringify({device:$("schedule-device").value,state:$("schedule-state").value==="true",run_at:runAt,repeat:$("schedule-repeat").value})});const data=await response.json();if(!response.ok)throw Error(data.error==="SCHEDULE_TOO_SOON"?"Hãy chọn thời điểm cách hiện tại ít nhất 30 giây.":data.error||response.status);toast("Đã lưu lịch hẹn #"+data.schedule.id);$("schedule-form").reset();updateScheduleMin();loadSchedules()}catch(error){toast("Không tạo được lịch: "+error.message)}finally{submit.disabled=false}
+});
 const pageInfo={
  devices:["Điều khiển thiết bị","Chạm công tắc để điều khiển thiết bị trong nhà."],
  sensors:["Cảm biến","Theo dõi dữ liệu môi trường được gửi từ ESP32."],
