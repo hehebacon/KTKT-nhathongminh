@@ -122,7 +122,14 @@ button,.btn,.switch{touch-action:manipulation}
   <header class="ai-chat-head"><div><b>✦ Trợ lý Nhà Thông Minh</b><small>Workers AI · Function calling</small></div><button id="ai-chat-close" class="ai-close" type="button" aria-label="Đóng">×</button></header>
   <div id="ai-chat-messages" class="ai-chat-messages"><div class="ai-msg assistant">Xin chào! Mình có thể đọc dữ liệu cảm biến hoặc hỗ trợ bật/tắt quạt và đèn.</div></div>
   <form id="ai-chat-form" class="ai-chat-form"><input id="ai-chat-input" maxlength="600" autocomplete="off" placeholder="Ví dụ: Độ ẩm hiện tại bao nhiêu?" aria-label="Tin nhắn cho AI"><button type="submit">Gửi</button></form>
-  <p class="ai-chat-note">Lệnh điều khiển cần bạn xác nhận. AI không điều khiển cửa, van gas hoặc máy bơm.</p>
+  <div class="ai-voice-tools">
+    <button id="ai-voice-toggle" class="ai-voice-btn" type="button">🎙 Nói với AI</button>
+    <button id="ai-voice-stop" class="ai-voice-btn secondary" type="button" disabled>Dừng nghe</button>
+    <button id="ai-tts-toggle" class="ai-voice-btn secondary" type="button" aria-pressed="true">🔊 Giọng AI: Bật</button>
+    <label class="ai-voice-choice">Giọng đọc <select id="ai-voice-select" aria-label="Chọn giọng đọc"><option value="">Đang tải giọng…</option></select></label>
+  </div>
+  <div id="ai-voice-status" class="ai-voice-status" role="status" aria-live="polite">Voice chat tiếng Việt · Chọn micro để bắt đầu.</div>
+  <p class="ai-chat-note">Lệnh điều khiển cần bạn xác nhận. AI không điều khiển cửa, van gas hoặc máy bơm. Giọng đọc và nhận diện phụ thuộc trình duyệt/thiết bị.</p>
 </section>
 <style>
 .ai-launcher{position:fixed;right:22px;bottom:22px;z-index:50;border:1px solid #3b806f;border-radius:999px;background:linear-gradient(135deg,#39d6a0,#2589a7);color:#061b20;font-weight:800;padding:13px 18px;box-shadow:0 8px 28px #0006;cursor:pointer}
@@ -142,7 +149,15 @@ button,.btn,.switch{touch-action:manipulation}
 .ai-chat-form input{min-width:0;flex:1;background:#0b1422;border:1px solid #30435b;border-radius:10px;padding:11px;color:#e8f0fa}
 .ai-chat-form button{background:#238c70;color:white;border:0;border-radius:10px;padding:0 15px;font-weight:700}
 .ai-chat-note{margin:0;padding:0 13px 12px;color:#91a2b8;font-size:10px;line-height:1.4}
-@media(max-width:480px){.ai-launcher{right:14px;bottom:14px}.ai-chat-panel{right:12px;bottom:70px;width:calc(100vw - 24px);height:min(570px,calc(100dvh - 90px))}}
+.ai-voice-tools{display:flex;flex-wrap:wrap;gap:7px;padding:9px 12px 5px;border-top:1px solid #26364d}
+.ai-voice-btn{border:1px solid #327b69;border-radius:9px;background:#176b5a;color:#f1fff9;padding:8px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.ai-voice-btn.secondary{background:#1b2b40;border-color:#40516a;color:#dce8f5}
+.ai-voice-btn:disabled{opacity:.45;cursor:not-allowed}
+.ai-voice-choice{display:flex;align-items:center;gap:6px;color:#91a2b8;font-size:10px}
+.ai-voice-choice select{max-width:165px;min-width:0;background:#0b1422;border:1px solid #30435b;border-radius:8px;color:#e8f0fa;padding:7px;font:inherit}
+.ai-voice-status{padding:2px 13px 8px;color:#91a2b8;font-size:10px;min-height:23px}
+.ai-voice-status.listening{color:#39d6a0}
+@media(max-width:480px){.ai-launcher{right:14px;bottom:14px}.ai-chat-panel{right:12px;bottom:70px;width:calc(100vw - 24px);height:min(650px,calc(100dvh - 90px))}.ai-voice-tools{gap:6px}.ai-voice-btn{padding:8px}.ai-voice-choice{width:100%;justify-content:space-between}.ai-voice-choice select{max-width:72%}}
 </style>
 <script>
 (()=>{
@@ -167,8 +182,10 @@ button,.btn,.switch{touch-action:manipulation}
    try{
      const data=await callApi({messages:history});
      waiting.remove();
-     add(data.reply||"Mình chưa có câu trả lời.");
-     history.push({role:"assistant",content:data.reply||""});
+     const reply=data.reply||"Mình chưa có câu trả lời.";
+     add(reply);
+     speakReply(reply);
+     history.push({role:"assistant",content:reply});
      if(data.pendingAction){
        const box=document.createElement("div");box.className="ai-msg assistant";
        const label=document.createElement("div");label.textContent="Xác nhận thao tác: "+(data.pendingAction.state?"BẬT ":"TẮT ")+data.pendingAction.label+"?";
@@ -181,6 +198,81 @@ button,.btn,.switch{touch-action:manipulation}
      }
    }catch(err){waiting.remove();add(err.message);history.pop()}
  });
+
+ // Browser-native Vietnamese voice input/output. No audio is uploaded to this site.
+ const voiceStatus=document.getElementById("ai-voice-status");
+ const voiceButton=document.getElementById("ai-voice-toggle");
+ const stopButton=document.getElementById("ai-voice-stop");
+ const ttsButton=document.getElementById("ai-tts-toggle");
+ const voiceSelect=document.getElementById("ai-voice-select");
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ let recognition=null, listening=false, ttsEnabled=true, availableVoices=[];
+ const setVoiceStatus=(message,isListening=false)=>{voiceStatus.textContent=message;voiceStatus.classList.toggle("listening",isListening)};
+ function refreshVoices(){
+   if(!("speechSynthesis" in window)){voiceSelect.innerHTML='<option value="">Không hỗ trợ TTS</option>';return}
+   availableVoices=window.speechSynthesis.getVoices().filter(v=>/^vi(-|_|$)/i.test(v.lang)||/vietnam/i.test(v.lang+" "+v.name));
+   const previous=voiceSelect.value;
+   voiceSelect.innerHTML="";
+   if(!availableVoices.length){
+     voiceSelect.innerHTML='<option value="">Giọng mặc định thiết bị</option>';
+     setVoiceStatus("Thiết bị chưa cung cấp giọng tiếng Việt. Hãy cài thêm giọng đọc tiếng Việt trong hệ điều hành.");
+     return;
+   }
+   availableVoices.forEach((voice,index)=>{
+     const option=document.createElement("option");
+     option.value=String(index);
+     option.textContent=voice.name+" ("+voice.lang+")";
+     voiceSelect.appendChild(option);
+   });
+   const preferred=availableVoices.findIndex(v=>/namminh|\bmale\b/i.test(v.name));
+   voiceSelect.value=previous!==""&&Number(previous)<availableVoices.length?previous:String(preferred>=0?preferred:0);
+   if(preferred<0)setVoiceStatus("Đã tải giọng tiếng Việt. Chưa tìm thấy giọng nam được nhận diện rõ; bạn có thể chọn giọng phù hợp trong danh sách.");
+   else setVoiceStatus("Đã chọn giọng nam tiếng Việt: "+availableVoices[preferred].name);
+ }
+ function speakReply(text){
+   if(!ttsEnabled||!("speechSynthesis" in window)||!text)return;
+   window.speechSynthesis.cancel();
+   const utterance=new SpeechSynthesisUtterance(text);
+   utterance.lang="vi-VN";utterance.rate=0.96;utterance.pitch=0.88;
+   const chosen=availableVoices[Number(voiceSelect.value)];
+   if(chosen)utterance.voice=chosen;
+   utterance.onerror=()=>setVoiceStatus("Không phát được giọng đọc trên thiết bị này.");
+   window.speechSynthesis.speak(utterance);
+ }
+ ttsButton.addEventListener("click",()=>{
+   ttsEnabled=!ttsEnabled;ttsButton.textContent=ttsEnabled?"🔊 Giọng AI: Bật":"🔇 Giọng AI: Tắt";
+   ttsButton.setAttribute("aria-pressed",String(ttsEnabled));
+   if(!ttsEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();
+   setVoiceStatus(ttsEnabled?"Đã bật giọng đọc AI.":"Đã tắt giọng đọc AI.");
+ });
+ voiceSelect.addEventListener("change",()=>{const voice=availableVoices[Number(voiceSelect.value)];if(voice)setVoiceStatus("Đã chọn: "+voice.name)});
+ if("speechSynthesis" in window){refreshVoices();window.speechSynthesis.onvoiceschanged=refreshVoices}
+ if(!SpeechRecognition){
+   voiceButton.disabled=true;
+   setVoiceStatus("Trình duyệt này chưa hỗ trợ nhận diện giọng nói. Hãy thử Chrome hoặc Edge mới nhất.");
+ }else{
+   recognition=new SpeechRecognition();
+   recognition.lang="vi-VN";recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
+   recognition.onstart=()=>{listening=true;voiceButton.disabled=true;stopButton.disabled=false;setVoiceStatus("Đang nghe… Hãy nói tiếng Việt.",true)};
+   recognition.onresult=event=>{
+     let finalText="",interim="";
+     for(let i=event.resultIndex;i<event.results.length;i++){
+       const transcript=event.results[i][0].transcript;
+       if(event.results[i].isFinal)finalText+=transcript;else interim+=transcript;
+     }
+     if(interim)setVoiceStatus("Đang nhận diện: "+interim,true);
+     if(finalText.trim()){input.value=finalText.trim();setVoiceStatus("Đã nhận: "+finalText.trim()+" · Đang gửi cho AI…");document.getElementById("ai-chat-form").requestSubmit()}
+   };
+   recognition.onerror=event=>{
+     const messages={"not-allowed":"Bạn chưa cấp quyền micro cho website.","no-speech":"Chưa nghe thấy tiếng nói. Hãy thử lại.",network:"Lỗi mạng khi nhận diện giọng nói.","audio-capture":"Không tìm thấy micro."};
+     setVoiceStatus(messages[event.error]||("Lỗi nhận diện giọng nói: "+event.error));
+   };
+   recognition.onend=()=>{listening=false;voiceButton.disabled=false;stopButton.disabled=true;if(voiceStatus.textContent.startsWith("Đang nghe"))setVoiceStatus("Đã dừng nghe.")};
+   voiceButton.addEventListener("click",()=>{
+     if(!panel.hidden&&recognition&&!listening){try{if("speechSynthesis" in window)window.speechSynthesis.cancel();recognition.start()}catch(error){setVoiceStatus("Không thể bật micro: "+error.message)}}
+   });
+   stopButton.addEventListener("click",()=>{if(listening)recognition.stop()});
+ }
 })();
 </script>
 
