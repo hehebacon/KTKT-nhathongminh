@@ -498,6 +498,7 @@ const pageInfo={
  devices:["Điều khiển thiết bị","Chạm công tắc để điều khiển thiết bị trong nhà."],
  sensors:["Cảm biến","Theo dõi dữ liệu môi trường được gửi từ ESP32."],
  activity:["Lịch sử hoạt động","Các bản ghi cảm biến gần đây của ngôi nhà."],
+ schedules:["Hẹn giờ thiết bị","Tạo và quản lý lịch bật/tắt quạt hoặc đèn."],
  settings:["Cài đặt kết nối","Quản lý mã điều khiển và trạng thái kết nối."]
 };
 function showPage(page){
@@ -506,6 +507,7 @@ function showPage(page){
  const main=document.querySelector(".main");main.classList.remove("page-enter");void main.offsetWidth;main.classList.add("page-enter");
  document.querySelectorAll(".nav button").forEach(x=>{const active=x.dataset.page===page;x.classList.toggle("active",active);x.setAttribute("aria-current",active?"page":"false")});
  $("page-title").textContent=pageInfo[page][0];$("page-subtitle").textContent=pageInfo[page][1];
+ if(page==="schedules")loadSchedules();
 }
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 window.addEventListener("smart-home-ai-actions",event=>{
@@ -514,6 +516,8 @@ window.addEventListener("smart-home-ai-actions",event=>{
   if(!action||typeof action!=="object")continue;
   if(action.type==="navigate_page"&&["devices","sensors","activity","schedules","settings"].includes(action.page)){
    showPage(action.page);
+  }else if(action.type==="refresh_schedules"){
+   loadSchedules();
   }else if(action.type==="refresh_data"){
    refresh();
   }else if(action.type==="device_state"&&["fan","light"].includes(action.device)&&typeof action.state==="boolean"){
