@@ -164,6 +164,17 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
  body[data-page="devices"] #devices-panel .control-info b{font-size:14px}
 }
 
+/* Tap-to-toggle device tiles: the whole card is the control. */
+.device-tile{color:var(--text);font:inherit;text-align:left;cursor:pointer;user-select:none;outline:none}
+.device-tile[aria-disabled="true"],.device-tile.unavailable{cursor:not-allowed;opacity:.58;filter:saturate(.55)}
+.device-tile.on{background:linear-gradient(145deg,#164b43,#153247)!important;border-color:#39d6a0!important;box-shadow:0 0 0 1px #39d6a044,0 12px 30px #0004,0 0 26px #39d6a01c!important}
+.device-tile.on .ico{background:#176b5a!important;color:#a5ffe0;box-shadow:0 0 22px #39d6a044!important}
+.device-tile.on .tile-action{color:#7cf2c8}
+.device-tile:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.device-tile.busy{opacity:.7;pointer-events:none}
+.tile-action{font-size:10px;font-weight:900;letter-spacing:.7px;color:var(--muted);white-space:nowrap}
+.device-tile.unavailable .tile-action{color:var(--orange)}
+@media(max-width:760px){.tile-action{font-size:9px}}
 /* Restored motion design: page transitions + lively device controls */
 @keyframes page-rise-in{from{opacity:0;transform:translateY(14px) scale(.99);filter:blur(2px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @keyframes control-pop-in{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -206,7 +217,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
   <div class="side-bottom"><span class="dot" id="side-dot"></span><span id="side-status">Đang chờ dữ liệu ESP32</span><br><small>Cloudflare API · D1 Database</small></div>
 </aside>
 <main class="main">
-<header class="top"><div><p class="eyebrow">SMART HOME · CONTROL</p><h1 id="page-title">Điều khiển thiết bị</h1><p class="sub" id="page-subtitle">Chạm công tắc để điều khiển thiết bị trong nhà.</p></div><div class="top-right"><strong id="clock">--:--:--</strong><span id="date"></span></div></header>
+<header class="top"><div><p class="eyebrow">SMART HOME · CONTROL</p><h1 id="page-title">Điều khiển thiết bị</h1><p class="sub" id="page-subtitle">Chạm trực tiếp vào thẻ thiết bị để bật hoặc tắt.</p></div><div class="top-right"><strong id="clock">--:--:--</strong><span id="date"></span></div></header>
 <div class="statusbar"><div><b id="connection-title">Đang kết nối máy chủ…</b><br><small id="updated">Chưa nhận được dữ liệu cảm biến</small></div><div class="pill"><span class="dot" id="connection-dot"></span><span id="connection-label">Đang kiểm tra</span></div></div>
 <section class="grid" id="sensors-panel" aria-label="Cảm biến">
   <article class="card sensor"><div class="sensor-head">Khí gas <span class="ico">◉</span></div><div class="value" id="gas">--</div><div class="hint" id="gas-hint">Chưa có dữ liệu</div></article>
@@ -218,10 +229,10 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
 <section class="section-grid">
 <article class="card section"><h2 class="section-title">Môi trường <span id="sample-time">Chờ cập nhật</span></h2><div class="env"><div class="ring"><div><strong id="ring-humidity">--%</strong><small>Độ ẩm</small></div></div><div class="bars"><div class="barrow"><span>Nhiệt độ</span><div class="track"><div class="fill" id="temp-bar"></div></div><b id="temperature">--</b></div><div class="barrow"><span>Độ ẩm</span><div class="track"><div class="fill" id="humidity-bar"></div></div><b id="humidity-label">--</b></div><div class="barrow"><span>Ánh sáng</span><div class="track"><div class="fill" id="light-bar"></div></div><b id="light-label">--</b></div></div></div></article>
 <article class="card section" id="devices-panel"><h2 class="section-title">Thiết bị trong nhà <span>Chạm để bật / tắt</span></h2><div class="controls">
-<div class="control"><span class="ico">♨</span><div class="control-info"><b>Quạt</b><small id="fan-state">Chưa đồng bộ</small></div><button class="switch" data-device="fan" aria-label="Điều khiển quạt" disabled></button></div>
-<div class="control"><span class="ico">☼</span><div class="control-info"><b>Đèn</b><small id="lamp-state">Chưa đồng bộ</small></div><button class="switch" data-device="light" aria-label="Điều khiển đèn" disabled></button></div>
-<div class="control"><span class="ico">▣</span><div class="control-info"><b>Cửa</b><small id="door-state">Chưa đồng bộ</small></div><button class="switch" data-device="door" aria-label="Điều khiển cửa" disabled></button></div>
-<div class="control"><span class="ico">♧</span><div class="control-info"><b>Tưới cây</b><small id="watering-state">Chưa đồng bộ</small></div><button class="switch" data-device="watering" aria-label="Điều khiển tưới cây" disabled></button></div>
+<div class="control device-tile" role="button" tabindex="0" aria-pressed="false" aria-disabled="true" data-device="fan"><span class="ico">♨</span><div class="control-info"><b>Quạt</b><small id="fan-state">Chưa đồng bộ</small></div><span class="tile-action" aria-hidden="true">CHẠM ĐỂ BẬT</span></div>
+<div class="control device-tile" role="button" tabindex="0" aria-pressed="false" aria-disabled="true" data-device="light"><span class="ico">☼</span><div class="control-info"><b>Đèn</b><small id="lamp-state">Chưa đồng bộ</small></div><span class="tile-action" aria-hidden="true">CHẠM ĐỂ BẬT</span></div>
+<div class="control device-tile unavailable" aria-disabled="true"><span class="ico">▣</span><div class="control-info"><b>Cửa</b><small id="door-state">Chưa tích hợp · chờ phần cứng an toàn</small></div><span class="tile-action">SẮP CÓ</span></div>
+<div class="control device-tile unavailable" aria-disabled="true"><span class="ico">♧</span><div class="control-info"><b>Tưới cây</b><small id="watering-state">Chưa tích hợp · chờ phần cứng an toàn</small></div><span class="tile-action">SẮP CÓ</span></div>
 </div><p class="notice">Điều khiển sẽ khả dụng sau khi cấu hình mã điều khiển và kết nối API.</p></article>
 </section>
 <section class="bottom-grid">
@@ -399,7 +410,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
 <script>
 const $=id=>document.getElementById(id);
 let controlToken=sessionStorage.getItem("controlToken")||"";
-let lastData=null;document.querySelectorAll(".switch").forEach(b=>b.disabled=!controlToken);
+let lastData=null;document.querySelectorAll(".device-tile[data-device]").forEach(b=>b.setAttribute("aria-disabled",String(!controlToken)));
 function toast(msg){const el=$("toast");el.textContent=msg;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",3200)}
 function clock(){const n=new Date();$("clock").textContent=n.toLocaleTimeString("vi-VN");$("date").textContent=n.toLocaleDateString("vi-VN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 clock();setInterval(clock,1000);
@@ -422,9 +433,9 @@ function render(data){
 }
 function renderHistory(rows){const el=$("history");if(!rows.length){el.innerHTML='<div class="empty">Chưa có dữ liệu từ ESP32.</div>';return}el.innerHTML=rows.slice(0,6).map(r=>{const t=new Date(r.created_at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});const desc=[r.gas!=null?"Gas: "+(r.gas?"cảnh báo":"an toàn"):null,r.humidity!=null?"Ẩm: "+r.humidity+"%":null,r.motion!=null?"Chuyển động: "+(r.motion?"có":"không"):null].filter(Boolean).join(" · ");return '<div class="log-row"><b>'+desc+'</b><time>'+t+'</time></div>'}).join("")}
 async function refresh(){try{const res=await fetch("/api/telemetry",{cache:"no-store"});if(!res.ok)throw Error("API "+res.status);const data=await res.json();if(data.latest){render(data);setConnection(true,"Cập nhật lúc "+new Date(data.latest.created_at).toLocaleTimeString("vi-VN"))}else setConnection(false,"API hoạt động nhưng chưa có dữ liệu ESP32")}catch(e){setConnection(false,"Không lấy được dữ liệu: "+e.message)}}
-async function sendCommand(button){if(!controlToken){toast("Hãy thiết lập mã điều khiển trước.");return}const device=button.dataset.device;const state=!button.classList.contains("on");button.disabled=true;try{const r=await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json","X-Control-Token":controlToken},body:JSON.stringify({device,state})});const data=await r.json();if(!r.ok)throw Error(data.error||"HTTP "+r.status);button.classList.toggle("on",state);const labels={fan:"fan-state",light:"lamp-state",door:"door-state",watering:"watering-state"};$(labels[device]).textContent=state?"Đã gửi lệnh BẬT":"Đã gửi lệnh TẮT";toast("Đã đưa lệnh vào hàng đợi ESP32.")}catch(e){toast("Không gửi được lệnh: "+e.message)}finally{button.disabled=false}}
-document.querySelectorAll(".switch").forEach(b=>b.addEventListener("click",()=>sendCommand(b)));
-$("set-token").addEventListener("click",()=>{const value=prompt("Nhập CONTROL_TOKEN đã cấu hình trong Cloudflare:");if(value!==null){controlToken=value.trim();sessionStorage.setItem("controlToken",controlToken);document.querySelectorAll(".switch").forEach(b=>b.disabled=!controlToken);toast(controlToken?"Đã lưu mã trong phiên này.":"Đã xóa mã điều khiển.")}});
+async function sendCommand(tile){if(!controlToken){toast("Hãy thiết lập mã điều khiển trước.");return}if(tile.getAttribute("aria-disabled")==="true"||tile.classList.contains("busy"))return;const device=tile.dataset.device;const state=!tile.classList.contains("on");tile.classList.add("busy");try{const r=await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json","X-Control-Token":controlToken},body:JSON.stringify({device,state})});const data=await r.json();if(!r.ok)throw Error(data.error||"HTTP "+r.status);tile.classList.toggle("on",state);tile.setAttribute("aria-pressed",String(state));const labels={fan:"fan-state",light:"lamp-state"};$(labels[device]).textContent=state?"Đã xếp lệnh BẬT · chờ ESP32":"Đã xếp lệnh TẮT · chờ ESP32";tile.querySelector(".tile-action").textContent=state?"ĐANG BẬT":"ĐANG TẮT";toast("Đã xếp lệnh vào hàng đợi. Chưa xác nhận trạng thái phần cứng.")}catch(e){toast("Không gửi được lệnh: "+e.message)}finally{tile.classList.remove("busy")}}
+document.querySelectorAll(".device-tile[data-device]").forEach(tile=>{tile.addEventListener("click",()=>sendCommand(tile));tile.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sendCommand(tile)}})});
+$("set-token").addEventListener("click",()=>{const value=prompt("Nhập CONTROL_TOKEN đã cấu hình trong Cloudflare:");if(value!==null){controlToken=value.trim();sessionStorage.setItem("controlToken",controlToken);document.querySelectorAll(".device-tile[data-device]").forEach(b=>b.setAttribute("aria-disabled",String(!controlToken)));toast(controlToken?"Đã lưu mã trong phiên này.":"Đã xóa mã điều khiển.")}});
 $("refresh").addEventListener("click",refresh);
 const pageInfo={
  devices:["Điều khiển thiết bị","Chạm công tắc để điều khiển thiết bị trong nhà."],
