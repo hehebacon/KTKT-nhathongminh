@@ -17,7 +17,7 @@ export async function onRequest({ request, env }) {
     try { body = await request.json(); } catch {
       return Response.json({ error: "INVALID_JSON" }, { status: 400, headers });
     }
-    const devices = ["fan", "light", "door", "watering"];
+    const devices = ["fan", "light"]; // Chỉ cho phép thiết bị demo rủi ro thấp.
     if (!devices.includes(body.device) || typeof body.state !== "boolean") {
       return Response.json({ error: "INVALID_COMMAND" }, { status: 400, headers });
     }
