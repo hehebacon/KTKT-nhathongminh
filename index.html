@@ -47,7 +47,7 @@ button,input{font:inherit}.layout{display:grid;grid-template-columns:238px 1fr;m
 <script>
 const $=id=>document.getElementById(id);
 let controlToken=sessionStorage.getItem("controlToken")||"";
-let lastData=null;
+let lastData=null;document.querySelectorAll(".switch").forEach(b=>b.disabled=!controlToken);
 function toast(msg){const el=$("toast");el.textContent=msg;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",3200)}
 function clock(){const n=new Date();$("clock").textContent=n.toLocaleTimeString("vi-VN");$("date").textContent=n.toLocaleDateString("vi-VN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 clock();setInterval(clock,1000);
