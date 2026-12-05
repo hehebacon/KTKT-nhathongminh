@@ -300,7 +300,7 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
  async function callApi(payload){
    const token=sessionStorage.getItem("controlToken")||"";
    if(!token)throw new Error("Bạn cần thiết lập mã điều khiển ở mục Cài đặt trước khi dùng AI.");
-   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Control-Token":token},body:JSON.stringify(payload)});
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Control-Token":token},body:JSON.stringify({...payload,uiState:{currentPage:document.body.dataset.page||"unknown",voiceOutputEnabled:ttsEnabled}})});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error==="WORKERS_AI_NOT_CONFIGURED"?"Cloudflare chưa gắn Workers AI binding tên AI.":data.error==="UNAUTHORIZED"?"Mã điều khiển không đúng.":"Yêu cầu thất bại: "+(data.error||response.status));
    return data;
@@ -313,6 +313,9 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
      const data=await callApi({messages:history});
      waiting.remove();
      const reply=data.reply||"Mình chưa có câu trả lời.";
+     if(Array.isArray(data.uiActions)&&data.uiActions.length){
+       window.dispatchEvent(new CustomEvent("smart-home-ai-actions",{detail:data.uiActions}));
+     }
      add(reply);
      speakReply(reply);
      history.push({role:"assistant",content:reply});
@@ -369,6 +372,14 @@ body[data-page="settings"] .settings .btn{padding:12px 16px}
    utterance.onerror=()=>setVoiceStatus("Không phát được giọng đọc trên thiết bị này.");
    window.speechSynthesis.speak(utterance);
  }
+ window.addEventListener("smart-home-voice-output",event=>{
+   if(typeof event.detail!=="boolean")return;
+   ttsEnabled=event.detail;
+   ttsButton.textContent=ttsEnabled?"🔊 Giọng AI: Bật":"🔇 Giọng AI: Tắt";
+   ttsButton.setAttribute("aria-pressed",String(ttsEnabled));
+   if(!ttsEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();
+   setVoiceStatus(ttsEnabled?"Đã bật giọng đọc AI theo yêu cầu.":"Đã tắt giọng đọc AI theo yêu cầu.");
+ });
  ttsButton.addEventListener("click",()=>{
    ttsEnabled=!ttsEnabled;ttsButton.textContent=ttsEnabled?"🔊 Giọng AI: Bật":"🔇 Giọng AI: Tắt";
    ttsButton.setAttribute("aria-pressed",String(ttsEnabled));
@@ -451,6 +462,27 @@ function showPage(page){
  $("page-title").textContent=pageInfo[page][0];$("page-subtitle").textContent=pageInfo[page][1];
 }
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+window.addEventListener("smart-home-ai-actions",event=>{
+ const actions=Array.isArray(event.detail)?event.detail.slice(0,6):[];
+ for(const action of actions){
+  if(!action||typeof action!=="object")continue;
+  if(action.type==="navigate_page"&&["devices","sensors","activity","settings"].includes(action.page)){
+   showPage(action.page);
+  }else if(action.type==="refresh_data"){
+   refresh();
+  }else if(action.type==="device_state"&&["fan","light"].includes(action.device)&&typeof action.state==="boolean"){
+   const tile=document.querySelector('.device-tile[data-device="'+action.device+'"]');
+   if(!tile)continue;
+   tile.classList.toggle("on",action.state);
+   tile.setAttribute("aria-pressed",String(action.state));
+   const label=action.device==="fan"?"fan-state":"lamp-state";
+   $(label).textContent=action.state?"Đã xếp lệnh BẬT · chờ ESP32":"Đã xếp lệnh TẮT · chờ ESP32";
+   tile.querySelector(".tile-action").textContent=action.state?"ĐANG BẬT":"ĐANG TẮT";
+  }else if(action.type==="voice_output"&&typeof action.enabled==="boolean"){
+   window.dispatchEvent(new CustomEvent("smart-home-voice-output",{detail:action.enabled}));
+  }
+ }
+});
 showPage("devices");
 refresh();setInterval(refresh,5000);
 </script>
