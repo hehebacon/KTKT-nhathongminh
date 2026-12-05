@@ -67,7 +67,7 @@ The website includes a Smart Home Agent backed by `POST /api/chat` and Cloudflar
 - `get_home_status()`: read the latest telemetry, data freshness, and recent commands.
 - `get_sensor_history(limit)`: inspect recent sensor readings for trends (up to 20 rows).
 - `get_command_status()`: inspect queued/recent commands.
-- `set_device(device, state)`: propose switching only the demo fan or light. The browser asks the user to confirm, then the server validates and queues the command.
+- `set_device(device, state)`: switch only the demo fan or light. The backend can auto-queue these low-risk actions when `AUTO_CONTROL_ENABLED` is true and the model determines the user intent is clear. Ambiguous requests should be clarified. Other devices remain excluded.
 
 The agent distinguishes sensor readings from device feedback. The current schema does not receive confirmed relay/device state, so a queued or ESP32-fetched command must never be described as proof that a physical device changed state. Read-only tools can run automatically; write actions always stop for user confirmation.
 
@@ -85,4 +85,4 @@ The endpoint returns `WORKERS_AI_NOT_CONFIGURED` until this binding is active. W
 
 ### AI safety boundary
 
-The AI write-tool allowlist deliberately includes only fan and light for this demo. It cannot operate doors/locks, gas valves, pumps, heaters, high-power appliances, or arbitrary GPIO. The model only proposes an action; the backend independently validates the device and state, and a human must confirm before a command is inserted into D1. Read tools are limited to fixed, parameterized SELECT queries. This is a prototype, not a safety-rated home-control system.
+The AI write-tool allowlist deliberately includes only fan and light for this demo. It cannot operate doors/locks, gas valves, pumps, heaters, high-power appliances, or arbitrary GPIO. The backend independently validates the device and state. Fan/light can be auto-queued under the explicit `AUTO_CONTROL_ENABLED` policy; keep the allowlist narrow. Commands are queued, not proof of physical actuation. Read tools are limited to fixed, parameterized SELECT queries. This is a prototype, not a safety-rated home-control system.
