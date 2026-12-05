@@ -202,8 +202,16 @@ export async function onRequest({ request, env }) {
             pendingAction = { device: args.device, state: args.state, label };
             output = { requires_confirmation: true, proposed_action: (args.state ? "BẬT " : "TẮT ") + label, note: "Chưa thực hiện. Cần người dùng xác nhận." };
           }
+        } else if (name === "create_schedule") {
+          output = await createSchedule(env, args);
+          uiActions.push({ type: "refresh_schedules" });
+        } else if (name === "list_schedules") {
+          output = await listSchedules(env);
+        } else if (name === "cancel_schedule") {
+          output = await cancelSchedule(env, args.id);
+          uiActions.push({ type: "refresh_schedules" });
         } else if (name === "navigate_page") {
-          const pages = ["devices", "sensors", "activity", "settings"];
+          const pages = ["devices", "sensors", "activity", "schedules", "settings"];
           if (!pages.includes(args.page)) throw new Error("PAGE_NOT_ALLOWED");
           uiActions.push({ type: "navigate_page", page: args.page });
           output = { ok: true, page: args.page, note: "Đã gửi yêu cầu chuyển trang cho giao diện." };
